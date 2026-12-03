@@ -36,16 +36,18 @@ Sources: [OWASP ASVS](https://owasp.org/www-project-application-security-verific
 
 ## Risk register and treatment
 
+The [CampusShield Risk Register](CampusShield%20Risk%20Register.xlsx) uses the Week 11 template. Its matrix plots residual likelihood and impact. A target score of 9 is the upper limit of the moderate band.
+
 Scores use proposal likelihood × impact, each 1–5. Low is 1–4, moderate 5–9, high 10–16 and critical 17–25. Residual scores are engineering estimates for the fictional pilot. Review them after target-host testing and whenever roles, hosting or data use changes.
 
 | ID | Asset and weakness | Initial | Owner and treatment | Evidence and remaining exposure | Residual |
 | --- | --- | --- | --- | --- | --- |
-| Student grades and files. A valid login alone gives insufficient context. | 4×4=16 | Academic registry reviews scoped membership and grants per offering. | Peer file access and out-of-course assessment access denied. Collusion and erroneous authorised grants remain possible. | 2×4=8 |
+| R001 | Student grades and files. A valid login alone gives insufficient context. | 4×4=16 | Academic registry reviews scoped membership and grants per offering. | Peer file access and out-of-course assessment access denied. Collusion and erroneous authorised grants remain possible. | 2×4=8 |
 | R002 | Staff credentials. A stolen password could enable grading or administration. | 3×5=15 | IT enforces Argon2, MFA, session expiry and login throttling. Registry verifies recovery requests in person. | A real test TOTP completes the staff login flow. Five failed password attempts trigger a lockout. First-device enrolment and authenticator replacement still need supervised operations. | 2×5=10 |
 | R003 | Content and forms. Untrusted text or forged changes could alter displayed records. | 3×5=15 | Application maintainer uses autoescaping, CSRF tokens, ORM queries and validated forms. | CSRF submission rejected, sample text escaped and above-maximum mark rejected. Target WAF validation remains open. | 2×4=8 |
 | R004 | File storage. Harmful or oversized uploads threaten readers and disk capacity. | 3×4=12 | Operations maintains scanner definitions, per-file and per-user limits, private storage, forced downloads and free-space alerts. | Simulated rejected and unavailable scanner outcomes prevent storage. Linux daemon integration, disk alerts and detection quality require host testing. A crash between filesystem and database writes can leave an unreferenced private file. | 3×4=12 |
 | R005 | Teaching continuity. One host or device could fail. | 3×4=12 | Operations takes encrypted off-device backups, reviews failed jobs and runs restore drills. | Separate database and file restore passed locally. Timed production backup, device independence and recovery time require Ubuntu verification. | 2×4=8 |
-| Audit records and secrets. A powerful runtime role could erase evidence. | 3×5=15 | DBA separates runtime and migration roles, restricts audit changes and protects recovery material. | Verified runtime INSERT granted and UPDATE, DELETE, TRUNCATE denied on audit table. A database owner or host administrator retains broad access. | 2×5=10 |
+| R006 | Audit records and secrets. A powerful runtime role could erase evidence. | 3×5=15 | DBA separates runtime and migration roles, restricts audit changes and protects recovery material. | Verified runtime INSERT granted and UPDATE, DELETE, TRUNCATE denied on audit table. A database owner or host administrator retains broad access. | 2×5=10 |
 
 All six entries use **mitigation** as the response type. R001 has passed the application checks and needs repeated grant review. R002–R006 have open operational controls identified in the evidence column. The proposal sets a target of moderate or lower residual risk before introducing real records. A working control can reduce likelihood while the impact of disclosure or an unauthorised grade change stays high.
 
