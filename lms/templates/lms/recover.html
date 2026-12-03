@@ -1,0 +1,9 @@
+{% extends "lms/base.html" %}
+{% block content %}
+    <h1>Set your password</h1>
+    {% if validlink %}
+        {% include "lms/fields.html" %}
+    {% else %}
+        <p>This recovery link is invalid or expired. Contact the registry.</p>
+    {% endif %}
+{% endblock %}

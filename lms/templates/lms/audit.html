@@ -1,0 +1,21 @@
+{% extends "lms/base.html" %}
+{% block content %}
+    <h1>Security audit</h1>
+    <table>
+        <caption>Latest 200 events</caption>
+        <tr>
+            <th>Time</th>
+            <th>Account</th>
+            <th>Event</th>
+            <th>Record</th>
+        </tr>
+        {% for e in events %}
+            <tr>
+                <td>{{ e.created }}</td>
+                <td>{{ e.actor }}</td>
+                <td>{{ e.event }}</td>
+                <td>{{ e.record }}</td>
+            </tr>
+        {% endfor %}
+    </table>
+{% endblock %}

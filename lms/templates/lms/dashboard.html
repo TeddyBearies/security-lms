@@ -1,0 +1,17 @@
+{% extends "lms/base.html" %}
+{% block content %}
+    <small>{{ user.get_full_name|default:user.username }} · {{ user.department|default:"University" }}</small>
+    <h1>Your courses</h1>
+    <div class="grid">
+        {% for offering in offerings %}
+            <article>
+                <small>{{ offering.course.code }} · {{ offering.section }}</small>
+                <h2>
+                    <a href="{% url 'course' offering.pk %}">{{ offering.course.title }}</a>
+                </h2>
+            {{ offering.course.department }}</article>
+        {% empty %}
+            <p>Your account has no course assignments yet.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

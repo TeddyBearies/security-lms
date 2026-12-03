@@ -1,0 +1,33 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>{% block title %}CampusShield LMS{% endblock %}</title>
+        <link rel="stylesheet" href="{% static 'lms/site.css' %}">
+    </head>
+    <body>
+        <header>
+            <nav>
+                <a class="brand" href="{% url 'home' %}">CampusShield</a>
+                <a href="{% url 'help' %}">Account help</a>
+                {% if user.is_authenticated %}
+                    {% if user.manager or user.administrator %}
+                        <a href="{% url 'registry' %}">Registry</a>
+                    {% endif %}
+                    {% if user.audit_reader or user.administrator %}
+                        <a href="{% url 'audit' %}">Audit</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button>Sign out</button>
+                    </form>
+                {% endif %}
+            </nav>
+        </header>
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </body>
+</html>

@@ -1,0 +1,116 @@
+:root {
+  color-scheme: light;
+  font:
+    17px/1.55 "Source Sans 3",
+    system-ui,
+    sans-serif;
+  color: #152b30;
+  background: #f6f6f1;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header {
+  background: #153b3b;
+  color: white;
+  border-bottom: 4px solid #e6ae5c;
+}
+nav,
+main {
+  max-width: 64rem;
+  margin: auto;
+  padding: 1rem 5vw;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  flex-wrap: wrap;
+}
+nav a {
+  color: white;
+}
+.brand {
+  font-weight: 750;
+  font-size: 1.35rem;
+  margin-right: auto;
+  text-decoration: none;
+}
+main {
+  padding-top: 3rem;
+  padding-bottom: 5rem;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.18;
+}
+h1 {
+  font:
+    600 clamp(2.25rem, 5vw, 3.4rem)/1.12 Georgia,
+    serif;
+  margin: 0.35em 0;
+}
+a {
+  color: #12645d;
+  text-underline-offset: 0.18em;
+}
+article,
+main form {
+  background: white;
+  border: 1px solid #d9dfd8;
+  border-radius: 0.5rem;
+  padding: 1.45rem;
+  margin: 1rem 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+small,
+caption,
+.helptext {
+  color: #48655d;
+}
+label {
+  display: block;
+  font-weight: 600;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  max-width: 100%;
+  border: 1px solid #95a5a0;
+  padding: 0.45rem;
+  border-radius: 0.25rem;
+}
+button,
+.button {
+  display: inline-block;
+  background: #175f56;
+  color: white;
+  text-decoration: none;
+  border: 0;
+  padding: 0.55rem 1rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  font: inherit;
+}
+.errorlist {
+  color: #90291e;
+}
+td,
+th {
+  text-align: left;
+  padding: 0.45rem;
+  border-bottom: 1px solid #ccc;
+}
+table {
+  display: block;
+  overflow: auto;
+}

@@ -1,0 +1,3 @@
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}{{ form.as_p }}<button>{{ button|default:"Save" }}</button>
+</form>

@@ -1,0 +1,23 @@
+{% extends "lms/base.html" %}
+{% block content %}
+    <h1>Academic registry</h1>
+    <ul>
+        <li>
+            <a href="{% url 'registry_accounts' %}">Create an account</a>
+        </li>
+        <li>
+            <a href="{% url 'registry_courses' %}">Create a course</a>
+        </li>
+        <li>
+            <a href="{% url 'registry_offerings' %}">Open a course section</a>
+        </li>
+        <li>
+            <a href="{% url 'registry_membership' %}">Manage course access</a>
+        </li>
+        {% if user.administrator %}
+            <li>
+                <a href="{% url 'registry_staff' %}">Manage staff access</a>
+            </li>
+        {% endif %}
+    </ul>
+{% endblock %}

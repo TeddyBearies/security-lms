@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up CampusShield database and private files
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/campusshield/backup.env
+ExecStart=/srv/campusshield/deploy/backup.sh

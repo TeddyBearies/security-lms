@@ -1,0 +1,50 @@
+import subprocess
+from uuid import uuid4
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db.models import Sum
+
+from .models import Account, Document
+
+MAX_FILE = 5 * 1024 * 1024
+QUOTA = 50 * 1024 * 1024
+
+
+def store_pdf(user, upload, replacing=None):
+    """Caller holds a database transaction. Scan the same bytes that will be stored."""
+    Account.objects.select_for_update().get(pk=user.pk)
+    used = (
+        Document.objects.filter(owner=user).aggregate(total=Sum("size"))["total"] or 0
+    )
+    if replacing:
+        used -= replacing.size
+    if upload.size > MAX_FILE or used + upload.size > QUOTA:
+        raise ValidationError("The PDF exceeds the file or account storage limit.")
+    data = upload.read(MAX_FILE + 1)
+    if not data.startswith(b"%PDF-") or not data.rstrip().endswith(b"%%EOF"):
+        raise ValidationError("Choose a PDF document.")
+    try:
+        result = subprocess.run(
+            [settings.CLAMDSCAN, "--no-summary", "-"],
+            input=data,
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValidationError(
+            "Upload scanning is unavailable. Try again later."
+        ) from exc
+    if result.returncode:
+        raise ValidationError("The scanner could not approve this upload.")
+    location = uuid4()
+    root = settings.PRIVATE_ROOT
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (root / location.hex).open("xb") as target:
+        target.write(data)
+    return Document.objects.create(owner=user, location=location, size=len(data))
+
+
+def discard(document):
+    (settings.PRIVATE_ROOT / document.location.hex).unlink(missing_ok=True)

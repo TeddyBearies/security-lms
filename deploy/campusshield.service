@@ -1,0 +1,22 @@
+[Unit]
+Description=CampusShield learning portal
+After=postgresql.service clamav-daemon.service
+Requires=postgresql.service
+
+[Service]
+User=campusshield
+Group=campusshield
+WorkingDirectory=/srv/campusshield
+EnvironmentFile=/etc/campusshield/app.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/campusshield/.venv/bin/gunicorn --bind 127.0.0.1:8100 --workers 3 --timeout 65 campus.wsgi:application
+Restart=on-failure
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+StateDirectory=campusshield
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

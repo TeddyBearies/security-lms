@@ -1,0 +1,33 @@
+{% extends "lms/base.html" %}
+{% block content %}
+    <a href="{% url 'course' item.offering_id %}">{{ item.offering }}</a>
+    <h1>{{ item.title }}</h1>
+    <small>Due {{ item.deadline }} · {{ item.maximum }} marks</small>
+    <p>{{ item.instructions|linebreaksbr }}</p>
+    {% if form %}
+        <h2>Submit your work</h2>
+        {% include "lms/fields.html" with button="Submit PDF" %}
+    {% endif %}
+    <h2>Submitted work</h2>
+    {% for s in work %}
+        <article>
+            <h3>{{ s.student.get_full_name|default:s.student.username }}</h3>
+            <p>Received {{ s.updated }} · <a href="{% url 'work_file' s.pk %}">Download submission</a>
+            </p>
+            {% if s.grade and reviewer or s.grade.published %}
+                <strong>{{ s.grade.mark }} / {{ item.maximum }}</strong>
+                <p>{{ s.grade.feedback }}</p>
+                {% if not s.grade.published %}
+                    <small>Draft mark</small>
+                {% endif %}
+            {% else %}
+                <p>Awaiting published feedback.</p>
+            {% endif %}
+            {% if teacher and s.student_id != user.pk %}
+                <a href="{% url 'mark' s.pk %}">Mark submission</a>
+            {% endif %}
+        </article>
+    {% empty %}
+        <p>No submissions yet.</p>
+    {% endfor %}
+{% endblock %}
