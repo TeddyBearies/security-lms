@@ -1,4 +1,6 @@
+import hashlib
 import subprocess
+from io import BytesIO
 from uuid import uuid4
 
 from django.conf import settings
@@ -43,7 +45,25 @@ def store_pdf(user, upload, replacing=None):
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (root / location.hex).open("xb") as target:
         target.write(data)
-    return Document.objects.create(owner=user, location=location, size=len(data))
+    return Document.objects.create(
+        owner=user,
+        location=location,
+        size=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
+    )
+
+
+def verified_pdf(document):
+    """Return the exact bytes checked, including when storage changes during a request."""
+    with (settings.PRIVATE_ROOT / document.location.hex).open("rb") as stream:
+        data = stream.read(MAX_FILE + 1)
+    if (
+        len(data) > MAX_FILE
+        or len(data) != document.size
+        or hashlib.sha256(data).hexdigest() != document.sha256
+    ):
+        raise ValidationError("Document integrity check failed.")
+    return BytesIO(data)
 
 
 def discard(document):

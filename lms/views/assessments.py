@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -7,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from ..events import record
-from ..files import discard, store_pdf
+from ..files import discard, store_pdf, verified_pdf
 from ..forms import GradeForm, UploadForm
 from ..models import Assignment, Content, Grade, Membership, Submission
 from ..policy import manages, roles
@@ -136,8 +135,9 @@ def download(request, pk, kind):
             raise Http404
         doc = item.document
     try:
-        stream = (settings.PRIVATE_ROOT / doc.location.hex).open("rb")
-    except FileNotFoundError as exc:
+        stream = verified_pdf(doc)
+    except (FileNotFoundError, ValidationError) as exc:
+        record(request.user, "document.verification_failed", doc)
         raise Http404 from exc
     return FileResponse(
         stream,

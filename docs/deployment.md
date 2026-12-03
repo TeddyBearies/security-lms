@@ -22,6 +22,10 @@ openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
 
 A browser validates the certificate chain and hostname. The server demonstrates possession of its private key during the TLS handshake. Session keys encrypt subsequent HTTP traffic. Test the deployed chain and name using `openssl s_client -connect campusshield.internal:443 -servername campusshield.internal -verify_hostname campusshield.internal -CAfile university-ca.pem -verify_return_error`. The local Django development server uses HTTP.
 
+### Upgrading an existing installation
+
+Before applying LMS migration 0002, stop web writes and confirm the private files match a trusted backup or other independently verified copy. Set `CAMPUS_PRIVATE` to that storage directory for the migration owner. The migration establishes the first SHA-256 baseline for existing documents. Missing or incorrectly sized files stop the transaction. Restore a trusted copy and rerun the migration. Subsequent downloads verify the exact bytes against the stored digest. Investigate a `document.verification_failed` audit event before restoring an affected file.
+
 ## Backups and recovery
 
 Keep the encrypted restic repository on a separately mounted local backup device in Egypt. Keep an offline protected copy of the restic password and institution-managed secrets. Install the supplied backup service and timer next to the web service. In root-owned `/etc/campusshield/backup.env`, specify `CAMPUS_BACKUP_MOUNT`, `RESTIC_REPOSITORY`, `RESTIC_PASSWORD_FILE`, `CAMPUS_PRIVATE`, `PGDATABASE` and credentials for a backup reader. Initialise the repository once with `restic init`. Ensure the backup process can read every table and private file. Set retention and access policies with the university.

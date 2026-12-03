@@ -290,3 +290,22 @@ class CampusAccessTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("assignment", args=[self.task.pk])).status_code, 404
         )
+
+    def test_private_download_checks_same_length_file_changes(self):
+        self.sign_in(self.learner)
+        original = b"%PDF-1.4\nGrade A\n%%EOF"
+        self.assertEqual(self.submit(original).status_code, 302)
+        sub = Submission.objects.get()
+        url = reverse("work_file", args=[sub.pk])
+        response = self.client.get(url)
+        self.assertEqual(b"".join(response.streaming_content), original)
+        (self.private / sub.document.location.hex).write_bytes(
+            original.replace(b"Grade A", b"Grade F")
+        )
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertTrue(
+            Audit.objects.filter(
+                event="document.verification_failed",
+                record=f"document/{sub.document_id}",
+            ).exists()
+        )

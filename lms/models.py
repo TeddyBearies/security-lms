@@ -55,6 +55,7 @@ class Membership(models.Model):
 class Document(models.Model):
     owner = models.ForeignKey(Account, on_delete=models.PROTECT)
     location = models.UUIDField(unique=True)
+    sha256 = models.CharField(max_length=64, editable=False)
     size = models.PositiveIntegerField()
     created = models.DateTimeField(auto_now_add=True)
 
