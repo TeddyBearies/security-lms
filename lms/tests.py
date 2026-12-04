@@ -146,6 +146,10 @@ class CampusAccessTests(TestCase):
         self.assertContains(self.client.get(task_url), payload["feedback"])
         with self.captureOnCommitCallbacks(execute=True):
             self.submit()
+        self.assertTrue(Audit.objects.filter(
+            event="grade.cleared_on_replacement", actor=self.learner.username,
+            record=f"submission/{sub.pk}",
+        ).exists())
         self.assertEqual(Document.objects.count(), 1)
         self.assertEqual(len(list(self.private.iterdir())), 1)
         self.assertFalse(Grade.objects.exists())
@@ -275,6 +279,32 @@ class CampusAccessTests(TestCase):
                     "Select a valid choice. That choice is not one of the available choices.",
                 )
                 self.assertFalse(external.offering_set.exists())
+
+    def test_withdrawal_and_reenrolment_preserve_work_and_access_history(self):
+        self.sign_in(self.learner)
+        self.assertEqual(self.submit().status_code, 302)
+        submission = Submission.objects.get(student=self.learner)
+        self.assertEqual(submission.document.scan_status, Document.CLEAN)
+        self.assertEqual(submission.document.file_type, "application/pdf")
+        self.section.course.description = "Secure coursework"
+        self.section.course.save()
+        course = reverse("course", args=[self.section.pk])
+        download = reverse("work_file", args=[submission.pk])
+        self.assertContains(self.client.get(course), "Secure coursework")
+        change = {"account": self.learner.pk, "offering": self.section.pk, "role": "student"}
+        for action, expected in [("revoke", 404), ("grant", 200)]:
+            self.sign_in(self.manager, True)
+            for _ in range(2):
+                response = self.client.post(reverse("registry_membership"), {**change, "action": action})
+                self.assertEqual(response.status_code, 302)
+            self.sign_in(self.learner)
+            self.assertEqual(self.client.get(course).status_code, expected)
+            self.assertEqual(self.client.get(download).status_code, expected)
+        grants = Membership.objects.filter(account=self.learner, offering=self.section)
+        self.assertEqual(grants.count(), 2)
+        self.assertIsNotNone(grants.get(status=Membership.WITHDRAWN).ended_at)
+        self.assertIsNotNone(grants.get(status=Membership.ACTIVE).started_at)
+        self.assertEqual(Submission.objects.get(student=self.learner).pk, submission.pk)
 
     def test_revoking_teaching_preserves_only_the_independent_read_grant(self):
         Membership.objects.create(

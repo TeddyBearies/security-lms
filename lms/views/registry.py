@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.utils import timezone
 
 from ..events import record
 from ..forms import AccountForm, CourseForm, OfferingForm, ScopeForm, StaffForm
@@ -82,15 +83,21 @@ def membership(request):
     if form.is_valid():
         data = form.cleaned_data
         fields = {key: data[key] for key in ("account", "offering", "role")}
+        # Serialise changes even when this is the student's first enrolment.
+        Account.objects.select_for_update().get(pk=data["account"].pk)
+        fields["status"] = Membership.ACTIVE
         if data["action"] == "grant":
-            Membership.objects.get_or_create(**fields)
+            _, changed = Membership.objects.get_or_create(**fields)
         else:
-            Membership.objects.filter(**fields).delete()
-        record(
-            user,
-            f"{data['role']}.{data['action']}.account.{data['account'].pk}",
-            data["offering"],
-        )
+            changed = Membership.objects.filter(**fields).update(
+                status=Membership.WITHDRAWN, ended_at=timezone.now()
+            )
+        if changed:
+            record(
+                user,
+                f"{data['role']}.{data['action']}.account.{data['account'].pk}",
+                data["offering"],
+            )
         return redirect("registry")
     return render(
         request, "lms/form.html", {"form": form, "title": "Manage course access"}

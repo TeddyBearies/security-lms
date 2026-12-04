@@ -44,7 +44,7 @@ def course(request, pk):
             "show_roster": teacher or manages(request.user, offering),
             "contents": contents if teacher or learner else [],
             "assignments": offering.assignment_set.all() if assessment else [],
-            "enrolled": offering.membership_set.filter(role=Membership.STUDENT).count(),
+            "enrolled": offering.membership_set.filter(role=Membership.STUDENT, status=Membership.ACTIVE).count(),
         },
     )
 
@@ -99,7 +99,7 @@ def roster(request, pk):
     ):
         raise PermissionDenied
     students = (
-        offering.membership_set.filter(role=Membership.STUDENT)
+        offering.membership_set.filter(role=Membership.STUDENT, status=Membership.ACTIVE)
         .select_related("account")
         .order_by("account__username")
     )

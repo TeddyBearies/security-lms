@@ -50,6 +50,8 @@ def store_pdf(user, upload, replacing=None):
         location=location,
         size=len(data),
         sha256=hashlib.sha256(data).hexdigest(),
+        file_type="application/pdf",
+        scan_status=Document.CLEAN,
     )
 
 

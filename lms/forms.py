@@ -35,7 +35,7 @@ class UploadForm(forms.Form):
 class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
-        fields = ["code", "title"]
+        fields = ["code", "title", "description"]
 
 
 class OfferingForm(forms.ModelForm):
@@ -48,6 +48,7 @@ class AccountForm(forms.ModelForm):
     class Meta:
         model = Account
         fields = ["username", "first_name", "last_name", "email"]
+        labels = {"username": "University code (sign-in username)"}
 
 
 class ScopeForm(forms.Form):

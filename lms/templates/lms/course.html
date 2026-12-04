@@ -2,6 +2,9 @@
 {% block content %}
     <small>{{ offering.course.code }} · {{ offering.section }}</small>
     <h1>{{ offering.course.title }}</h1>
+    {% if offering.course.description %}
+        <p>{{ offering.course.description|linebreaksbr }}</p>
+    {% endif %}
     <p>{{ enrolled }} enrolled {% if show_roster %}· <a href="{% url 'roster' offering.pk %}">View roster</a>
 {% endif %}
 </p>

@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Department(models.Model):
@@ -27,6 +28,7 @@ class Course(models.Model):
     department = models.ForeignKey(Department, on_delete=models.PROTECT)
     code = models.CharField(max_length=20, unique=True)
     title = models.CharField(max_length=150)
+    description = models.TextField(max_length=10000, blank=True)
 
     def __str__(self):
         return f"{self.code} · {self.title}"
@@ -46,6 +48,7 @@ class Offering(models.Model):
 
 
 class Membership(models.Model):
+    ACTIVE, WITHDRAWN = "active", "withdrawn"
     STUDENT, TEACHER, EXAMINER, SUMMARY = "student", "teacher", "examiner", "summary"
     ROLES = tuple(
         (role, role.title()) for role in (STUDENT, TEACHER, EXAMINER, SUMMARY)
@@ -53,16 +56,39 @@ class Membership(models.Model):
     account = models.ForeignKey(Account, on_delete=models.CASCADE)
     offering = models.ForeignKey(Offering, on_delete=models.CASCADE)
     role = models.CharField(max_length=12, choices=ROLES)
+    status = models.CharField(
+        max_length=9, choices=[(ACTIVE, "Active"), (WITHDRAWN, "Withdrawn")], default=ACTIVE
+    )
+    started_at = models.DateTimeField(default=timezone.now, null=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        unique_together = (("account", "offering", "role"),)
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account", "offering", "role"],
+                condition=models.Q(status="active"),
+                name="lms_one_active_grant",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(status="active", ended_at__isnull=True)
+                    | models.Q(status="withdrawn", ended_at__isnull=False)
+                ),
+                name="lms_grant_status_matches_end",
+            ),
+        ]
 
 
 class Document(models.Model):
+    UNKNOWN, CLEAN = "unknown", "clean"
     owner = models.ForeignKey(Account, on_delete=models.PROTECT)
     location = models.UUIDField(unique=True)
     sha256 = models.CharField(max_length=64, editable=False)
     size = models.PositiveIntegerField()
+    file_type = models.CharField(max_length=64, blank=True)
+    scan_status = models.CharField(
+        max_length=7, choices=[(UNKNOWN, "Unrecorded"), (CLEAN, "Clean")], default=UNKNOWN
+    )
     created = models.DateTimeField(auto_now_add=True)
 
 

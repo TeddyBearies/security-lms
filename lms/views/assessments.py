@@ -63,7 +63,9 @@ def assignment(request, pk):
                     )
                     if old:
                         previous = old.document
-                        Grade.objects.filter(submission=submission).delete()
+                        removed, _ = Grade.objects.filter(submission=submission).delete()
+                        if removed:
+                            record(request.user, "grade.cleared_on_replacement", submission)
                         previous.delete()
                         transaction.on_commit(lambda: discard(previous))
                     record(request.user, "submission.saved", submission)
