@@ -1,6 +1,10 @@
 # Local Ubuntu deployment and recovery
 
-The institutional deployment runs on an approved LAN. Apache terminates HTTPS and applies ModSecurity with the OWASP Core Rule Set (CRS). Gunicorn listens on loopback, PostgreSQL accepts local connections, and ClamAV scans private uploads. Public assets and submitted work have separate directories.
+This runbook targets a local Ubuntu service on the approved LAN. Configure Apache to terminate HTTPS and apply ModSecurity with the OWASP Core Rule Set (CRS), Gunicorn to listen on loopback, PostgreSQL to accept local connections and ClamAV to scan private uploads. Public assets and submitted work have separate directories.
+
+## Instructor access
+
+Use the internal HTTPS hostname from the approved LAN. For an off-campus demonstration, use an existing university-managed VPN only if its route to the LMS is authorised. Confirm certificate trust and reachability from the instructor’s device, then confirm that an ordinary internet connection cannot reach the LMS directly. A public cloud deployment changes the access boundary and custody of data. The [alignment assessment](proposal-alignment.md) records the conditions for that alternative.
 
 ## Install the service
 

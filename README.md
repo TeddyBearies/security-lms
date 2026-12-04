@@ -2,6 +2,8 @@
 
 CampusShield is a local university learning portal for fictional adult student records. Students read course materials and announcements, replace submissions until the deadline, and receive published marks. Teachers manage content, view their roster and mark assigned sections. Department managers handle registration and teaching assignments. IT administrators manage privileges. Examiners, summary readers and audit readers receive separate grants.
 
+The assessed live target is an Ubuntu server on the approved local network in Egypt with PostgreSQL on the same host. The [proposal alignment and release sequence](docs/proposal-alignment.md) records the remaining work and how off-campus instructor access affects the deployment.
+
 ## Run a classroom demonstration
 
 Use Python 3.11 or later with Django 5.2. The deployment database is PostgreSQL. For a single-user demonstration on loopback, SQLite is also supported.
