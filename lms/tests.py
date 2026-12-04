@@ -1,15 +1,18 @@
 from datetime import timedelta
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.auth.tokens import default_token_generator
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import CommandError, call_command
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
+from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from .models import (
@@ -167,6 +170,149 @@ class CampusAccessTests(TestCase):
         )
         self.assertFalse(Grade.objects.exists())
 
+    def test_reviewers_only_receive_their_own_grade_after_publication(self):
+        for student in (self.learner, self.peer):
+            self.sign_in(student)
+            self.submit()
+            Grade.objects.create(
+                submission=Submission.objects.get(student=student),
+                marker=self.teacher,
+                mark=16,
+                feedback=f"Draft for {student.username}",
+            )
+        url = reverse("assignment", args=[self.task.pk])
+        for role in (Membership.EXAMINER, Membership.TEACHER, "manager"):
+            with self.subTest(role=role):
+                if role == "manager":
+                    self.learner.manager = True
+                    self.learner.save()
+                else:
+                    grant = Membership.objects.create(
+                        account=self.learner, offering=self.section, role=role
+                    )
+                self.sign_in(self.learner, True)
+                page = self.client.get(url)
+                self.assertNotContains(page, "Draft for learner")
+                self.assertContains(page, "Draft for peer")
+                own = next(
+                    s for s in page.context["work"] if s.student_id == self.learner.pk
+                )
+                self.assertIsNone(own.visible_grade)
+                self.assertEqual(
+                    self.client.get(reverse("mark", args=[own.pk])).status_code, 404
+                )
+                if role != "manager":
+                    grant.delete()
+        Grade.objects.filter(submission__student=self.learner).update(published=True)
+        self.assertContains(self.client.get(url), "Draft for learner")
+
+    def test_academic_management_requires_a_department_manager(self):
+        create_course = reverse("registry_courses")
+        open_section = reverse("registry_offerings")
+        external = Course.objects.create(
+            code="ENG", title="Design", department=self.other_unit
+        )
+        self.sign_in(self.admin, True)
+        self.assertNotContains(self.client.get(reverse("registry")), create_course)
+        for url, payload in [
+            (create_course, {"code": "IT", "title": "New course"}),
+            (open_section, {"course": self.section.course_id, "section": "Winter"}),
+        ]:
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.post(url, payload).status_code, 403)
+        self.assertFalse(Course.objects.filter(code="IT").exists())
+        self.assertEqual(Offering.objects.count(), 1)
+        self.assertEqual(
+            self.client.post(
+                reverse("registry_staff"),
+                {
+                    "account": self.outsider.pk,
+                    "privilege": "audit_reader",
+                    "action": "grant",
+                },
+            ).status_code,
+            302,
+        )
+        self.outsider.refresh_from_db()
+        self.assertTrue(self.outsider.audit_reader)
+
+        for combined in (False, True):
+            with self.subTest(combined=combined):
+                self.manager.administrator = combined
+                self.manager.save()
+                self.sign_in(self.manager, True)
+                code = f"DEPT{int(combined)}"
+                self.assertContains(self.client.get(reverse("registry")), create_course)
+                self.assertEqual(
+                    self.client.post(
+                        create_course,
+                        {
+                            "code": code,
+                            "title": "Networks",
+                            "department": self.other_unit.pk,
+                        },
+                    ).status_code,
+                    302,
+                )
+                course = Course.objects.get(code=code)
+                self.assertEqual(course.department, self.unit)
+                self.assertEqual(
+                    self.client.post(
+                        open_section,
+                        {
+                            "course": course.pk,
+                            "section": "Winter",
+                        },
+                    ).status_code,
+                    302,
+                )
+                denied = self.client.post(
+                    open_section, {"course": external.pk, "section": "Winter"}
+                )
+                self.assertFormError(
+                    denied.context["form"],
+                    "course",
+                    "Select a valid choice. That choice is not one of the available choices.",
+                )
+                self.assertFalse(external.offering_set.exists())
+
+    def test_revoking_teaching_preserves_only_the_independent_read_grant(self):
+        Membership.objects.create(
+            account=self.teacher, offering=self.section, role=Membership.SUMMARY
+        )
+        self.sign_in(self.manager, True)
+        self.assertEqual(
+            self.client.post(
+                reverse("registry_membership"),
+                {
+                    "account": self.teacher.pk,
+                    "offering": self.section.pk,
+                    "role": Membership.TEACHER,
+                    "action": "revoke",
+                },
+            ).status_code,
+            302,
+        )
+        self.sign_in(self.teacher, True)
+        self.assertContains(
+            self.client.get(reverse("course", args=[self.section.pk])), "2 enrolled"
+        )
+        self.assertEqual(
+            self.client.get(reverse("assignment", args=[self.task.pk])).status_code, 404
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("content_add", args=[self.section.pk]),
+                {
+                    "kind": "material",
+                    "title": "New",
+                    "body": "Course material",
+                },
+            ).status_code,
+            404,
+        )
+        self.assertFalse(Content.objects.exists())
+
     def test_upload_rejections_and_deadline(self):
         self.sign_in(self.learner)
         self.assertContains(self.submit(b"text"), "Choose a PDF")
@@ -225,6 +371,103 @@ class CampusAccessTests(TestCase):
         self.learner.refresh_from_db()
         self.assertTrue(self.learner.password.startswith("argon2$"))
         self.assertFalse(default_token_generator.check_token(self.learner, token))
+
+    def test_recovery_requires_a_named_authorised_operator(self):
+        command = "lms.management.commands.recovery_link"
+        os_credentials = self.enterContext(patch(command + ".os"))
+        os_credentials.getuid.return_value = os_credentials.geteuid.return_value = 501
+        os_credentials.getgid.return_value = 20
+        os_credentials.getgroups.return_value = [20]
+        self.enterContext(patch(command + ".grp.getgrnam")).return_value.gr_gid = 81
+        self.enterContext(
+            patch(command + ".pwd.getpwuid")
+        ).return_value.pw_name = "named.operator"
+        output = StringIO()
+        with self.assertRaises(CommandError):
+            call_command("recovery_link", self.teacher.username, stdout=output)
+        self.assertEqual(output.getvalue(), "")
+        self.assertFalse(Audit.objects.filter(event="recovery.issued").exists())
+        os_credentials.getgroups.return_value = [20, 81]
+        TOTPDevice.objects.create(user=self.teacher, name="registered")
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("recovery_link", self.teacher.username, stdout=output)
+        url = output.getvalue().strip()
+        self.assertTrue(url.startswith("/recovery/"))
+        self.assertTrue(TOTPDevice.objects.filter(user=self.teacher).exists())
+        event = Audit.objects.get(event="recovery.issued")
+        self.assertEqual(
+            (event.actor, event.record),
+            ("named.operator", f"account/{self.teacher.pk}"),
+        )
+        token = url.rstrip("/").rsplit("/", 1)[1]
+        with patch.object(
+            default_token_generator,
+            "_now",
+            return_value=default_token_generator._now() + timedelta(minutes=16),
+        ):
+            self.assertFalse(default_token_generator.check_token(self.teacher, token))
+
+    def test_lost_authenticator_recovery_invalidates_the_previous_session_and_factors(
+        self,
+    ):
+        self.sign_in(self.teacher, True)
+        StaticDevice.objects.create(user=self.teacher, name="backup codes")
+        earlier_link = default_token_generator.make_token(self.teacher)
+        output = StringIO()
+        with (
+            patch(
+                "lms.management.commands.recovery_link.authenticated_operator",
+                return_value="named.operator",
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            call_command(
+                "recovery_link",
+                self.teacher.username,
+                lost_authenticator=True,
+                stdout=output,
+            )
+        self.teacher.refresh_from_db()
+        self.assertFalse(
+            default_token_generator.check_token(self.teacher, earlier_link)
+        )
+        self.assertNotIn("_auth_user_id", self.client.get("/").wsgi_request.session)
+        self.assertFalse(TOTPDevice.objects.filter(user=self.teacher).exists())
+        self.assertFalse(StaticDevice.objects.filter(user=self.teacher).exists())
+        self.assertTrue(
+            Audit.objects.filter(
+                actor="named.operator",
+                event="recovery.factors_revoked",
+                record=f"account/{self.teacher.pk}",
+            ).exists()
+        )
+        url = output.getvalue().strip()
+        form_url = self.client.get(url).url
+        password = "Recovered fictional staff password for this test"
+        self.assertEqual(
+            self.client.post(
+                form_url, {"new_password1": password, "new_password2": password}
+            ).status_code,
+            302,
+        )
+        self.teacher.refresh_from_db()
+        self.assertFalse(
+            default_token_generator.check_token(
+                self.teacher, url.rstrip("/").rsplit("/", 1)[1]
+            )
+        )
+        self.assertTrue(
+            self.client.login(
+                username=self.teacher.username,
+                password=password,
+                request=self.client.get("/").wsgi_request,
+            )
+        )
+        self.assertRedirects(
+            self.client.get("/"),
+            reverse("two_factor:setup"),
+            fetch_redirect_response=False,
+        )
 
     def test_teacher_sign_in_requires_correct_authenticator_code(self):
         from django_otp.oath import totp

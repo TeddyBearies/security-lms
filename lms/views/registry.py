@@ -16,10 +16,7 @@ def registry_access(view):
     @transaction.atomic
     @wraps(view)
     def checked(request, *args, **kwargs):
-        if not (
-            request.user.administrator
-            or (request.user.manager and request.user.department_id)
-        ):
+        if not (request.user.administrator or request.user.department_manager):
             raise PermissionDenied
         return view(request, *args, **kwargs)
 
@@ -34,9 +31,11 @@ def registry(request):
 @registry_access
 def create_record(request, kind):
     user = request.user
+    if kind == "course" and not user.department_manager:
+        raise PermissionDenied
     form_type = AccountForm if kind == "account" else CourseForm
     form = form_type(request.POST if request.method == "POST" else None)
-    if user.administrator:
+    if kind == "account" and user.administrator:
         form.fields["department"] = forms.ModelChoiceField(Department.objects.all())
     if form.is_valid():
         obj = form.save(commit=False)
@@ -51,11 +50,12 @@ def create_record(request, kind):
 
 @registry_access
 def offering(request):
+    if not request.user.department_manager:
+        raise PermissionDenied
     form = OfferingForm(request.POST if request.method == "POST" else None)
-    if not request.user.administrator:
-        form.fields["course"].queryset = Course.objects.filter(
-            department=request.user.department
-        )
+    form.fields["course"].queryset = Course.objects.filter(
+        department=request.user.department
+    )
     if form.is_valid():
         record(request.user, "offering.created", form.save())
         return redirect("registry")

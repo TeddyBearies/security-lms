@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Prefetch, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -67,9 +68,17 @@ def assignment(request, pk):
                         transaction.on_commit(lambda: discard(previous))
                     record(request.user, "submission.saved", submission)
                     return redirect("assignment", pk=pk)
-    work = item.submission_set.select_related("student", "grade")
-    if not reviewer:
+    work = item.submission_set.select_related("student")
+    visible_grades = Grade.objects.filter(published=True)
+    if reviewer:
+        visible_grades = Grade.objects.filter(
+            Q(published=True) | ~Q(submission__student=request.user)
+        )
+    else:
         work = work.filter(student=request.user)
+    work = work.prefetch_related(
+        Prefetch("grade", queryset=visible_grades, to_attr="visible_grade")
+    )
     return render(
         request,
         "lms/assignment.html",
@@ -77,7 +86,6 @@ def assignment(request, pk):
             "item": item,
             "work": work,
             "form": form if can_submit else None,
-            "reviewer": reviewer,
             "teacher": Membership.TEACHER in access,
         },
     )

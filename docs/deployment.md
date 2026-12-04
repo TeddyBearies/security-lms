@@ -30,6 +30,12 @@ A browser validates the certificate chain and hostname. The server demonstrates 
 
 Before applying LMS migration 0002, stop web writes and confirm the private files match a trusted backup or other independently verified copy. Set `CAMPUS_PRIVATE` to that storage directory for the migration owner. The migration establishes the first SHA-256 baseline for existing documents. Missing or incorrectly sized files stop the transaction. Restore a trusted copy and rerun the migration. Subsequent downloads verify the exact bytes against the stored digest. Investigate a `document.verification_failed` audit event before restoring an affected file.
 
+## Recovery operators
+
+Assign each authorised operator an individual Ubuntu login and membership in the `campusshield-recovery` OS group. Keep the web service user outside that group. Provision local peer-authenticated database access for the named operator under the installation's recovery permissions, and give the operator protected access to the Django settings needed for issuance. Keep shared and root logins out of this procedure. After a fresh OS login, verify the operator can issue a link for a fictional account, the audit record names that login, and an ordinary account is denied. Review group membership when staff change.
+
+Verify identity in person before issuing a link. Run `python manage.py recovery_link USERNAME` from the operator's own login and hand the path privately to the account holder. Use `--lost-authenticator` only for a verified device loss. This also invalidates the previous password and sessions, removes the old factors and requires a fresh password and staff authenticator enrolment. The link expires after 15 minutes. Keep the path and authenticator material out of screenshots, command logs and the risk register.
+
 ## Backups and recovery
 
 Keep the encrypted restic repository on a separately mounted local backup device in Egypt. Keep an offline protected copy of the restic password and institution-managed secrets. Install the supplied backup service and timer next to the web service. In root-owned `/etc/campusshield/backup.env`, specify `CAMPUS_BACKUP_MOUNT`, `RESTIC_REPOSITORY`, `RESTIC_PASSWORD_FILE`, `CAMPUS_PRIVATE`, `PGDATABASE` and credentials for a backup reader. Initialise the repository once with `restic init`. Ensure the backup process can read every table and private file. Set retention and access policies with the university.

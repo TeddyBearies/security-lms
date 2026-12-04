@@ -17,11 +17,13 @@ export DJANGO_SECRET_KEY="$(python -c 'from django.core.management.utils import 
 python manage.py migrate
 python manage.py demo_course
 python manage.py initialize_campus it.operator Computing
-python manage.py recovery_link student.ada --operator lab.operator
+python manage.py recovery_link student.ada
 python manage.py runserver --insecure 127.0.0.1:8000
 ```
 
 Append the printed activation path to `http://127.0.0.1:8000` and set a password. Keep the same shell environment while working. The local server option serves the stylesheet with debug disabled. For the teaching workflow, issue a separate link for `teacher.lee`, sign in and enrol an authenticator app. Use separate browser profiles for the two accounts. `student.noor` provides a second student and `examiner.sam` has read-only assessment access. Activate `it.operator` to manage accounts and roles through Registry. The demo command seeds an empty database once.
+
+Issue recovery links from your named operating-system login after checking the person's identity in private. The Mac rehearsal uses a local administrator account. Ubuntu uses the `campusshield-recovery` group. The command records the login name from the operating system. For a verified lost authenticator, add `--lost-authenticator` to invalidate the previous password, sessions and registered factors. Hand the link directly to the account holder, who sets a new password and enrols a new authenticator before accessing staff pages.
 
 PDF uploads need a working ClamAV daemon and clamdscan. The app rejects an upload when scanning is unavailable. Configure `CAMPUS_CLAMDSCAN` to the absolute scanner path if it differs from Ubuntu's `/usr/bin/clamdscan`. Automated upload tests simulate scanner outcomes.
 

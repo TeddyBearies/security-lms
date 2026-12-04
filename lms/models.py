@@ -18,6 +18,10 @@ class Account(AbstractUser):
     manager = models.BooleanField(default=False)
     audit_reader = models.BooleanField(default=False)
 
+    @property
+    def department_manager(self):
+        return self.manager and self.department_id is not None
+
 
 class Course(models.Model):
     department = models.ForeignKey(Department, on_delete=models.PROTECT)
@@ -35,7 +39,7 @@ class Offering(models.Model):
     )
 
     class Meta:
-        unique_together = [("course", "section")]
+        unique_together = (("course", "section"),)
 
     def __str__(self):
         return f"{self.course} ({self.section})"
@@ -43,13 +47,15 @@ class Offering(models.Model):
 
 class Membership(models.Model):
     STUDENT, TEACHER, EXAMINER, SUMMARY = "student", "teacher", "examiner", "summary"
-    ROLES = [(v, v.title()) for v in (STUDENT, TEACHER, EXAMINER, SUMMARY)]
+    ROLES = tuple(
+        (role, role.title()) for role in (STUDENT, TEACHER, EXAMINER, SUMMARY)
+    )
     account = models.ForeignKey(Account, on_delete=models.CASCADE)
     offering = models.ForeignKey(Offering, on_delete=models.CASCADE)
     role = models.CharField(max_length=12, choices=ROLES)
 
     class Meta:
-        unique_together = [("account", "offering", "role")]
+        unique_together = (("account", "offering", "role"),)
 
 
 class Document(models.Model):
@@ -92,7 +98,7 @@ class Submission(models.Model):
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = [("assignment", "student")]
+        unique_together = (("assignment", "student"),)
 
 
 class Grade(models.Model):
