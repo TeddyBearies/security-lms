@@ -1,54 +1,51 @@
-# Security Design, Cryptographic Rationale & BCDR Plan
+# CampusShield Security Design, Cryptographic Rationale & BCDR Plan
 
-This note explains the architecture behind the Simpsons University Secure LMS, why we chose specific cryptographic algorithms over common alternatives, and how our 3-2-1 backup strategy meets the required Recovery Point Objective (RPO) and Recovery Time Objective (RTO).
+This note explains how CampusShield is structured today on a single hardened Ubuntu 24.04 server in Egypt, how we designed the optional Phase 2 hybrid cloud expansion, why we chose each cryptographic primitive, and how our backup drills measure up against our RPO and RTO targets.
 
-## 1. Six-Layer Hybrid Architecture
+## 1. Active On-Premises Architecture vs. Proposed Phase 2 Hybrid Expansion
 
-University networks rarely live 100% in the public cloud or 100% behind a single flat firewall. Our enterprise topology (`docs/diagrams/proposed-expansion-network.svg`) splits the platform across six defensive layers:
+Keeping the live pilot strictly separate from future expansion keeps our risk assessment honest:
 
-1. **Layer 1 — Public Edge & Cloud WAF:** Absorbs volumetric traffic, terminates public TLS 1.3 with HSTS preload, and filters obvious bot abuse before requests ever reach campus bandwidth.
-2. **Layer 2 — DMZ Reverse Proxy & OWASP CRS (`deploy/apache.conf`):** Apache 2.4 with ModSecurity 2.9 and OWASP Core Rule Set inspects HTTP payloads, enforces the 12 MB request cap (accommodating 10 MB uploads plus multipart framing), strips `Server` and `X-Powered-By` banners, and avoids logging single-use recovery URLs.
-3. **Layer 3 — Hybrid mTLS Tunnel Gateway (`deploy/gateway-mtls.conf`):** Bridges the cloud edge and the on-premises campus DMZ over TLS 1.3 with `SSLVerifyClient require`, accepting only a client certificate signed by the Simpsons University Internal CA (`cloud-edge-waf.simpsons.edu`). Direct internet access to the application or database VLAN is blocked by UFW default-deny rules.
-4. **Layer 4 — Application, Auth & Malware Inspection Tier:** Gunicorn runs on loopback `127.0.0.1:8100` under an unprivileged `campusshield` OS account. Django enforces Pydantic strict input schemas, server-side RBAC, grade state locks, RS256 JWT validation, refresh-token replay revocation, and fail-closed ClamAV scanning over stdin.
-5. **Layer 5 — Restricted Data Tier:** PostgreSQL listens only on a local Unix socket with OS peer authentication (`TCP 5432` closed). Sensitive PII fields are encrypted in the application layer with AES-256-GCM before hitting PostgreSQL, `lms_audit` is append-only at the SQL grant level, and uploaded coursework sits in a `0700` directory outside the webroot under UUIDv4 filenames.
-6. **Layer 6 — CISO Telemetry & 3-2-1 WORM BCDR:** Structured JSON security events flow into the append-only audit log and CISO metrics endpoint (`/audit/`, `/api/v1/ciso/metrics`), while encrypted backups replicate locally and to an off-site immutable target.
+- **Active Verified Deployment (`docs/diagrams/actual-pdf-data-flow.svg`):** One hardened Ubuntu 24.04.5 LTS host inside Egypt serving `campusshield.internal` over HTTPS. Apache 2.4 + ModSecurity 2.9.7 (OWASP CRS 3.3.5) terminates TLS, strips server banners, enforces a 12 MB request cap, and proxies over loopback to Gunicorn (`127.0.0.1:8100`). PostgreSQL listens only on a local Unix socket with OS peer authentication (`TCP 5432` closed). Uploaded coursework sits in a `0700` directory outside the webroot, scanned fail-closed by ClamAV 1.5.4 over stdin. Routine sign-in and teaching stay **100% independent of external internet services**.
+- **Proposed Phase 2 Hybrid Expansion (`docs/diagrams/proposed-expansion-network.svg`):** When the university later scales beyond a single campus LAN host, a cloud edge WAF absorbs public traffic and forwards verified requests into the campus DMZ over a TLS 1.3 mutual-TLS tunnel (`deploy/gateway-mtls.conf`). That reference gateway uses `SSLVerifyClient require` and an Apache 2.4 `Require expr` check pinning the client certificate CN (`cloud-edge-waf.campusshield.internal`) signed by the CampusShield Internal CA.
 
-## 2. Cryptographic & Authentication Trade-Offs
+## 2. Cryptographic & Authentication Choices (And Trade-Offs)
 
-Picking cryptographic primitives is always about matching the real threat model without breaking usability. Here is why we chose each control over the obvious alternatives:
+Each cryptographic tool in CampusShield solves one specific problem, and we intentionally avoid blurring them together:
 
-### Password Hashing: Argon2id (`t=3, m=64 MiB, p=4`) vs bcrypt / PBKDF2
-- **Why Argon2id won:** PBKDF2-SHA256 is CPU-bound only, which makes GPU cracking rigs dramatically faster against a leaked password table. bcrypt adds memory lookups, but it caps input length at 72 bytes and stays fixed at 4 KiB of memory. Argon2id is memory-hard (64 MiB per hash here) and combines data-independent and data-dependent memory passes to resist both GPU farms and side-channel timing attacks.
-- **Measured cost:** At `t=3, m=65536, p=4`, hashing takes a small fraction of a second on modern server CPUs — unnoticeable during a normal login, yet expensive enough to slow offline cracking by orders of magnitude.
+### Password Hashing: Argon2id (`t=3, m=64 MiB, p=4`) vs. PBKDF2 / bcrypt
+- PBKDF2-SHA256 is CPU-bound only, making offline GPU cracking far cheaper if a hash table ever leaks. bcrypt adds memory lookups, but caps inputs at 72 bytes and stays fixed at 4 KiB of memory.
+- Argon2id (`lms/security/passwords.py`) forces 64 MiB of RAM per hash across 3 passes and 4 lanes, slowing down GPU cracking rigs drastically while staying fast enough for normal campus logins.
+- Optional HIBP k-anonymity screening (`HIBPPasswordValidator`, sending only a 5-character SHA-1 prefix) is implemented and unit-tested, but defaults to off (`CAMPUS_HIBP=0`) so CampusShield preserves its standalone offline campus-LAN guarantee.
 
-### Field-Level AES-256-GCM vs Full-Disk Encryption Alone
-- **Why both matter:** Full-disk encryption (LUKS/FileVault) protects stolen physical drives once a machine is powered off, but it does nothing while the database server is running — any SQL dump, accidental backup exposure, or misconfigured read-only analyst sees plain text.
-- **Why AES-256-GCM at the column layer (`lms/security.py`):** Encrypting `national_id`, `phone_number`, `disciplinary_notes`, and `Grade.feedback` inside Django before SQL `INSERT`/`UPDATE` means raw database rows hold authenticated `gcm1:...` ciphertext with a fresh 96-bit random nonce per write. GCM mode gives both confidentiality and integrity (an authentication tag catches any bit-flipping in the database).
+### Field-Level AES-256-GCM vs. Disk Encryption Alone
+- Full-disk encryption (macOS FileVault on the physical host, plus encrypted backup media) protects stolen powered-off drives, but it does nothing while the database is running.
+- `EncryptedTextField` (`lms/security/encryption.py`) encrypts sensitive text fields (such as `Grade.feedback`) inside Django with AES-256-GCM and a fresh 96-bit random nonce per write (`gcm1:...`). Authenticated encryption catches silent database bit-flipping as well as reading raw SQL dumps.
 
-### Transport Encryption: TLS 1.3 + Mutual TLS (mTLS)
-- **Why TLS 1.3:** Drops legacy RSA key exchange, CBC ciphers, SHA-1, and renegotiation bugs while guaranteeing forward secrecy (ECDHE) and cutting handshake latency by one round trip.
-- **Why mTLS on the hybrid link (`deploy/gateway-mtls.conf`):** An IP allowlist alone is fragile if cloud egress IPs change or get spoofed inside a misrouted segment. Requiring a verified internal-CA client certificate cryptographically binds the on-prem API gateway to the authorized edge proxy.
+### Transport & Server Identity: TLS 1.2/1.3 + Internal CA (+ Phase 2 mTLS)
+- Apache enforces modern TLS with HSTS (`max-age=31536000; includeSubDomains; preload`) and server keys stored `0600` outside Git.
+- For the Phase 2 hybrid gateway (`deploy/gateway-mtls.conf`), TLS 1.3 with client-certificate verification prevents attackers from bypassing the edge WAF even if IP allowlists drift.
 
-### Multi-Factor Authentication: TOTP (`django-two-factor-auth`) vs FIDO2 / WebAuthn
-- **Why TOTP right now:** TOTP works offline on any smartphone authenticator app (Google Authenticator, Authy, 1Password, Apple Passwords) without requiring university procurement of hardware security keys for every lecturer and department approver. Single-use static backup codes cover temporary phone issues, and `recovery_link --lost-authenticator` handles permanent device loss after in-person ID verification.
-- **Trade-off and next step:** TOTP can still be phished by a real-time adversary-in-the-middle proxy. FIDO2/WebAuthn passkeys bind credentials cryptographically to the origin domain and eliminate phishing entirely, so adding WebAuthn as a second option for `ROLE_ADMIN` and `ROLE_APPROVER` accounts is our top Phase 2 roadmap upgrade.
+### Multi-Factor Authentication: TOTP Now vs. FIDO2 / WebAuthn Later
+- Mandatory TOTP (`django-two-factor-auth`) works offline on any staff smartphone without waiting on hardware-key procurement, backed by single-use static backup codes and operator-verified recovery (`recovery_link --lost-authenticator`).
+- Honest limitation (`R002`): TOTP codes can still be phished by a real-time adversary-in-the-middle proxy. Adding FIDO2/WebAuthn passkeys for IT Administrators and Department Managers is our top Phase 2 upgrade because passkeys bind cryptographically to `campusshield.internal`.
 
-### API Tokens: Short-Lived RS256 JWTs + Rotating HttpOnly Refresh Cookies vs HS256 / Opaque Sessions
-- **Why RS256 over HS256:** With symmetric `HS256`, every microservice or verification consumer has to hold the same shared signing secret — one compromised consumer can forge admin tokens for the entire university. Asymmetric `RS256` keeps the private signing key strictly inside the auth tier while any downstream service only needs the public key to verify signatures. We also explicitly reject `alg: none` and `HS*` tokens to kill algorithm-confusion attacks.
-- **Why 10-minute JWTs + HttpOnly rotating refresh cookies:** Pure long-lived JWTs cannot be revoked cleanly when a user logs out or gets deactivated. Pairing 10-minute RS256 access tokens with a server-tracked `RefreshTokenFamily` (stored only in an `HttpOnly; Secure; SameSite=Strict` cookie) plus a `RevokedToken` `jti` deny-list gives us fast stateless verification on normal API reads *and* instant revocation on logout, deactivation, or refresh-token replay.
+### API Tokens: Short-Lived RS256 JWTs + Rotating HttpOnly Refresh Cookies
+- Browser sessions remain the default for standard server-rendered web pages, hardened with `__Host-` `HttpOnly; Secure; SameSite=Strict` cookies, a 15-minute idle timeout, an 8-hour absolute ceiling, and device/`/24` subnet drift detection.
+- For API integrations (`/api/v1/`), we chose asymmetric **RS256** (10-minute access tokens held in memory only, explicitly blocking `alg: none` and `HS256`) paired with single-use hashed refresh cookies (`__Host-refresh_token`). Replaying a spent refresh cookie immediately revokes the entire `RefreshTokenFamily` and adds live access `jti` values to `RevokedToken`.
 
-### Official Academic Transcripts: Ed25519 Signatures (`M04-02` P3)
-- **Why Ed25519 over RSA-PSS:** Ed25519 produces compact 64-byte deterministic signatures (no random-nonce reuse bugs like ECDSA), verifies in microseconds, and fits cleanly inside both JSON verification envelopes and printed PDF headers.
+### File Integrity & Signed Transcripts: SHA-256 vs. Ed25519
+- Stored coursework files use **SHA-256** (`lms/files.py`) to detect accidental corruption or silent disk tampering before download (noting clearly that hashing is not encryption).
+- Official student transcripts use **Ed25519** asymmetric signatures (`lms/security/transcripts.py`) stored alongside a `TranscriptRecord` digest so anyone can verify a transcript publicly at `/transcript/verify/` without needing access to the signing key.
 
-## 3. Business Continuity & Disaster Recovery (3-2-1 WORM Plan)
+## 3. Recovery Objectives (RPO / RTO) & Samsung T7 Backup Strategy
 
-Academic integrity depends on never losing coursework or finalized grades, even under ransomware or hardware failure (`M09-01`, `M09-02`).
-
-| Objective | SRS Target | Measured / Configured Value | How It Is Achieved |
+| Objective | CampusShield Target | Measured / Configured Result | How It Works |
 |---|---|---|---|
-| **RPO** (Max data loss) | ≤ 24 hours | **≤ 24 hours** (nightly systemd timer) | Automated daily `deploy/backup.sh` via `campusshield-backup.timer` |
-| **RTO** (Max downtime) | ≤ 4 hours | **2.15 seconds** measured restore drill (full clean PG + private store) | Scripted `pg_restore` + encrypted restic extraction |
-| **3-2-1 Rule** | 3 copies, 2 media, 1 off-site immutable | Configured in `deploy/backup.sh` | Copy 1: Live PG + `0700` store; Copy 2: Local encrypted restic volume; Copy 3: Off-site WORM / object-lock restic repo (`RESTIC_OFFSITE_REPOSITORY`) or air-gapped `--export-encrypted` |
-| **Integrity Check** | Verified restore & checksum | SHA-256 manifest + `restic check --read-data` | Every run hashes `database.dump` before encryption and verifies blocks; latest status displays on the CISO dashboard (`BackupStatus`) |
+| **RPO (Max Data Loss)** | **24 hours** | **≤ 24 hours** (nightly 02:30 Cairo job) | Coordinated PostgreSQL dump + private `0700` file copy via `deploy/backup.sh` and `deploy/mac-backup.py` |
+| **RTO — Isolated Service Restore** | **30 minutes** | **2.15 seconds** measured clean restore drill | Scripted encrypted `restic` restore to clean PostgreSQL + `PRIVATE_ROOT`, verified owner SHA-256 match and peer `404` |
+| **RTO — Full Host Rebuild** | **4 hours** | **≤ 4 hours** (documented runbook) | Fresh Ubuntu 24.04 VM + `deploy/` configs + Samsung T7 encrypted snapshot restore |
 
-During `deploy/backup.sh`, `campusshield.service` pauses briefly while `pg_dump -Fc` and the `0700` private upload directory are snapshotted together. That short atomic window guarantees database `Document` rows and UUIDv4 files on disk never drift out of sync, and `flock` prevents overlapping backup jobs from colliding.
+### Honest Assessment of Backup Immutability (`R010`)
+- **What is working right now:** Two independent encrypted copies — live host storage (FileVault-protected SSD) plus the external **encrypted APFS Samsung T7** (`CampusShield/Ubuntu`) storing `restic` snapshots encrypted with AES-256-CTR + Poly1305. Because the Ubuntu guest cannot mount the T7 directly (only host-side `deploy/mac-backup.py` writes to it), a compromised guest VM cannot ransom the backup drive.
+- **Remaining gap for full university rollout:** Both the host and the Samsung T7 sit at the same physical site, and the T7 is not hardware-WORM immutable against a compromised host account. `deploy/backup.sh` already includes the `RESTIC_OFFSITE_REPOSITORY` hook so University IT can add a third geographically separated, immutable off-site copy in Egypt before onboarding real student data.

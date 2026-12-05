@@ -1,5 +1,6 @@
-"""Comprehensive security test suite covering SRS-KH6000CMD-ENT-v3.0
-P1, P2, and P3 controls (M01 through M10).
+"""Security test suite covering CampusShield hardening controls:
+Argon2id, optional HIBP k-anonymity, RBAC, grade locking, RS256 JWT replay defence,
+multi-format upload scanning, AES-256-GCM encryption, PDPL/GDPR rights, and Ed25519 transcripts.
 """
 
 import io
@@ -22,7 +23,7 @@ from django.utils import timezone
 from django_otp.oath import totp
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from lms.files import store_pdf
+from lms.files import store_upload
 from lms.models import (
     Account,
     Assignment,
@@ -65,7 +66,7 @@ def make_zip(entries):
     return buf.getvalue()
 
 
-class EnterpriseSecurityTests(TestCase):
+class CampusShieldHardeningTests(TestCase):
     def setUp(self):
         self._tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmpdir.cleanup)
@@ -74,42 +75,42 @@ class EnterpriseSecurityTests(TestCase):
         self.addCleanup(self._private_override.disable)
 
         self.dept = Department.objects.create(name="Computer Science")
-        self.password = "Simpsons-Strong-Pass-2026!"
+        self.password = "CampusShield-Strong-Pass-2026!"
 
         self.student = Account.objects.create_user(
-            username="stu24001",
+            username="student-1",
             password=self.password,
-            first_name="Lisa",
-            last_name="Simpson",
-            email="lisa@simpsons.edu",
+            first_name="Nadia",
+            last_name="Hassan",
+            email="student-1@campusshield.internal",
             department=self.dept,
             role=Account.ROLE_STUDENT,
         )
         self.faculty = Account.objects.create_user(
-            username="fac1001",
+            username="instructor-1",
             password=self.password,
-            first_name="John",
-            last_name="Frink",
-            email="frink@simpsons.edu",
+            first_name="Karim",
+            last_name="Mansour",
+            email="instructor-1@campusshield.internal",
             department=self.dept,
             role=Account.ROLE_FACULTY,
         )
         self.approver = Account.objects.create_user(
-            username="app2001",
+            username="manager-1",
             password=self.password,
-            first_name="Seymour",
-            last_name="Skinner",
-            email="skinner@simpsons.edu",
+            first_name="Salma",
+            last_name="El-Sayed",
+            email="manager-1@campusshield.internal",
             department=self.dept,
             role=Account.ROLE_APPROVER,
             manager=True,
         )
         self.admin = Account.objects.create_user(
-            username="ciso9001",
+            username="admin-1",
             password=self.password,
-            first_name="Security",
-            last_name="Officer",
-            email="ciso@simpsons.edu",
+            first_name="Tarek",
+            last_name="Nabil",
+            email="admin-1@campusshield.internal",
             department=self.dept,
             role=Account.ROLE_ADMIN,
             administrator=True,
@@ -190,7 +191,7 @@ class EnterpriseSecurityTests(TestCase):
                 return False
 
         # Verify only the 5-char prefix is sent over the wire, and a match fails validation.
-        with patch("lms.security.urllib.request.urlopen", return_value=FakeHTTPResponse(f"{suffix}:42\r\n")) as mock_open:
+        with patch("lms.security.passwords.urllib.request.urlopen", return_value=FakeHTTPResponse(f"{suffix}:42\r\n")) as mock_open:
             with self.assertRaises(ValidationError):
                 validator.validate("Breached-Example-2026!")
             called_url = mock_open.call_args[0][0].full_url
@@ -198,7 +199,7 @@ class EnterpriseSecurityTests(TestCase):
             self.assertNotIn(suffix, called_url)
 
         # Clean password not in returned suffix list passes cleanly.
-        with patch("lms.security.urllib.request.urlopen", return_value=FakeHTTPResponse("00000000000000000000000000000000000:1\r\n")):
+        with patch("lms.security.passwords.urllib.request.urlopen", return_value=FakeHTTPResponse("00000000000000000000000000000000000:1\r\n")):
             validator.validate("Unseen-Unique-Passphrase-9988!")
 
     # --- M05-02, M06-03, M06-04: Strict Pydantic, RS256 JWT, Refresh Rotation & Replay Detection ---
@@ -320,7 +321,7 @@ class EnterpriseSecurityTests(TestCase):
         for _ in range(3):
             r = self.client.post(
                 reverse("api_login"),
-                data=json.dumps({"username": "stu24001", "password": "wrong-password"}),
+                data=json.dumps({"username": "student-1", "password": "wrong-password"}),
                 content_type="application/json",
                 REMOTE_ADDR="203.0.113.55",
             )
@@ -331,7 +332,7 @@ class EnterpriseSecurityTests(TestCase):
 
     @patch("lms.files.subprocess.run", return_value=SimpleNamespace(returncode=0))
     def test_grade_workflow_separation_of_duties_and_version_conflict(self, _mock_av):
-        doc = store_pdf(
+        doc = store_upload(
             self.student,
             SimpleUploadedFile("work.pdf", make_minimal_pdf(), content_type="application/pdf"),
         )
@@ -426,13 +427,13 @@ class EnterpriseSecurityTests(TestCase):
     @patch("lms.files.subprocess.run", return_value=SimpleNamespace(returncode=0))
     def test_multiformat_uploads_and_malware_traversal_rejections(self, _mock_av):
         # Valid DOCX and clean ZIP succeed up to 10 MB.
-        docx_doc = store_pdf(
+        docx_doc = store_upload(
             self.student,
             SimpleUploadedFile("essay.docx", make_valid_docx(), content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
         )
         self.assertEqual(docx_doc.file_type, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
-        zip_doc = store_pdf(
+        zip_doc = store_upload(
             self.student,
             SimpleUploadedFile("project.zip", make_zip({"src/main.py": "print('ok')"}), content_type="application/zip"),
         )
@@ -440,21 +441,21 @@ class EnterpriseSecurityTests(TestCase):
 
         # Spoofed DOCX missing [Content_Types].xml is rejected.
         with self.assertRaises(ValidationError):
-            store_pdf(
+            store_upload(
                 self.student,
                 SimpleUploadedFile("fake.docx", make_zip({"hello.txt": "hi"})),
             )
 
         # ZIP with path traversal (../evil.sh) is rejected.
         with self.assertRaises(ValidationError):
-            store_pdf(
+            store_upload(
                 self.student,
                 SimpleUploadedFile("evil.zip", make_zip({"../evil.sh": "rm -rf /"})),
             )
 
         # Unsupported executable extension is rejected.
         with self.assertRaises(ValidationError):
-            store_pdf(
+            store_upload(
                 self.student,
                 SimpleUploadedFile("shell.php", b"<?php system($_GET['c']); ?>"),
             )
@@ -462,7 +463,7 @@ class EnterpriseSecurityTests(TestCase):
         # Fail-closed ClamAV rejection when malware is detected (returncode=1).
         with patch("lms.files.subprocess.run", return_value=SimpleNamespace(returncode=1)):
             with self.assertRaises(ValidationError):
-                store_pdf(
+                store_upload(
                     self.student,
                     SimpleUploadedFile("infected.pdf", make_minimal_pdf()),
                 )
@@ -503,7 +504,7 @@ class EnterpriseSecurityTests(TestCase):
 
     @patch("lms.files.subprocess.run", return_value=SimpleNamespace(returncode=0))
     def test_signed_ed25519_transcript_and_tamper_detection(self, _mock_av):
-        doc = store_pdf(
+        doc = store_upload(
             self.student,
             SimpleUploadedFile("report.pdf", make_minimal_pdf()),
         )
@@ -662,3 +663,91 @@ class EnterpriseSecurityTests(TestCase):
         self.assertTrue(c["secure"])
         self.assertEqual(c["samesite"], "Strict")
         self.assertEqual(c["path"], "/")
+
+    @patch("lms.files.subprocess.run")
+    def test_web_ui_enforces_approver_signoff_and_full_pdf_signature(self, mock_scan):
+        mock_scan.return_value.returncode = 0
+        doc = store_upload(
+            self.student,
+            SimpleUploadedFile("work.pdf", b"%PDF-1.4\nhello\n%%EOF", content_type="application/pdf"),
+        )
+        sub = Submission.objects.create(student=self.student, assignment=self.assignment, document=doc)
+        mark_url = reverse("mark", args=[sub.pk])
+
+        # Faculty submits via web UI, trying to sneak in published="on" directly.
+        self.client.force_login(self.faculty)
+        device = TOTPDevice.objects.get(user=self.faculty)
+        session = self.client.session
+        session["otp_device_id"] = device.persistent_id
+        session.save()
+
+        resp = self.client.post(
+            mark_url,
+            {
+                "mark": 88,
+                "feedback": "Solid write-up.",
+                "published": "on",
+                "submit_for_approval": "on",
+                "version": sub.document_id,
+                "grade_version": 0,
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        grade = Grade.objects.get(submission=sub)
+        self.assertEqual(grade.status, Grade.SUBMITTED)
+        self.assertFalse(grade.published)
+
+        # Once submitted, faculty can no longer edit it (HTTP 409).
+        blocked = self.client.post(
+            mark_url,
+            {
+                "mark": 99,
+                "feedback": "Tampered after submit.",
+                "version": sub.document_id,
+                "grade_version": grade.version,
+            },
+        )
+        self.assertEqual(blocked.status_code, 409)
+
+        # Approver returns to draft -> faculty can edit again -> re-submits -> approver locks & publishes.
+        self.client.force_login(self.approver)
+        app_dev = TOTPDevice.objects.get(user=self.approver)
+        session = self.client.session
+        session["otp_device_id"] = app_dev.persistent_id
+        session.save()
+        approve_url = reverse("approve_grade", args=[grade.pk])
+        self.client.post(approve_url, {"action": "return_draft"})
+        grade.refresh_from_db()
+        self.assertEqual(grade.status, Grade.DRAFT)
+
+        # Re-submit via faculty, then approver locks and publishes.
+        self.client.force_login(self.faculty)
+        session = self.client.session
+        session["otp_device_id"] = device.persistent_id
+        session.save()
+        self.client.post(
+            mark_url,
+            {
+                "mark": 90,
+                "feedback": "Finalized.",
+                "submit_for_approval": "on",
+                "version": sub.document_id,
+                "grade_version": grade.version,
+            },
+        )
+        self.client.force_login(self.approver)
+        session = self.client.session
+        session["otp_device_id"] = app_dev.persistent_id
+        session.save()
+        self.client.post(approve_url, {"action": "approve_lock"})
+        self.client.post(approve_url, {"action": "publish"})
+        grade.refresh_from_db()
+        self.assertEqual(grade.status, Grade.PUBLISHED)
+        self.assertTrue(grade.published)
+
+        # Verify PDF transcript includes both halves of the full Ed25519 signature (no truncation).
+        self.client.force_login(self.student)
+        pdf_resp = self.client.get(reverse("transcript_export") + "?format=pdf")
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertIn(b"Ed25519 Signature \\(1/2\\):", pdf_resp.content)
+        self.assertIn(b"Ed25519 Signature \\(2/2\\):", pdf_resp.content)

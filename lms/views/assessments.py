@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from ..events import record
-from ..files import discard, download_filename, store_pdf, verified_pdf
+from ..files import discard, download_filename, store_upload, verify_stored_file
 from ..forms import GradeForm, UploadForm
 from ..models import Assignment, Content, Grade, Membership, Submission
 from ..policy import can_approve_grades, manages, roles
@@ -47,7 +47,7 @@ def assignment(request, pk):
                 form.add_error(None, "The deadline has passed.")
             else:
                 try:
-                    doc = store_pdf(
+                    doc = store_upload(
                         request.user,
                         form.cleaned_data["document"],
                         replacing=old.document if old else None,
@@ -106,15 +106,15 @@ def mark(request, pk):
     ):
         raise Http404
     grade = Grade.objects.filter(submission=sub).first()
-    if grade and grade.is_locked and request.method == "POST":
-        # Locked/published grades can no longer be modified by faculty (M03-03).
+    if grade and grade.status != Grade.DRAFT and request.method == "POST":
+        # Once submitted to an approver or locked, faculty can no longer edit the grade.
         return render(
             request,
             "lms/form.html",
             {
                 "title": f"Grade locked for {sub.student}",
                 "form": GradeForm(instance=grade, initial={"version": sub.document_id}),
-                "locked_notice": "This grade is approved and locked.",
+                "locked_notice": "This grade has already been submitted for approval or locked.",
             },
             status=409,
         )
@@ -140,9 +140,19 @@ def mark(request, pk):
             grade.submission, grade.marker = sub, request.user
             if grade.pk:
                 grade.version += 1
-            grade.status = Grade.PUBLISHED if grade.published else Grade.DRAFT
+            # Faculty can only save a DRAFT or submit it to the department approver — never publish directly.
+            grade.status = (
+                Grade.SUBMITTED
+                if form.cleaned_data.get("submit_for_approval")
+                else Grade.DRAFT
+            )
             grade.save()
-            record(request.user, "grade.saved", grade, request=request)
+            record(
+                request.user,
+                "grade.submit" if grade.status == Grade.SUBMITTED else "grade.saved",
+                grade,
+                request=request,
+            )
             return redirect("assignment", pk=sub.assignment_id)
     return render(
         request, "lms/form.html", {"title": f"Mark work by {sub.student}", "form": form}
@@ -152,7 +162,7 @@ def mark(request, pk):
 @login_required
 @transaction.atomic
 def approve_grade(request, pk):
-    """Allow a department ROLE_APPROVER to lock or publish a submitted grade (M03-03)."""
+    """Allow a department ROLE_APPROVER to return, lock, or publish a submitted grade."""
     grade = get_object_or_404(
         Grade.objects.select_for_update().select_related("submission__assignment__offering"),
         pk=pk,
@@ -171,10 +181,14 @@ def approve_grade(request, pk):
             record(request.user, "grade.approve_lock", grade, request=request)
         elif action == "publish" and grade.status == Grade.APPROVED_LOCKED:
             grade.status = Grade.PUBLISHED
-            grade.published = True
             grade.version += 1
             grade.save()
             record(request.user, "grade.publish", grade, request=request)
+        elif action == "return_draft" and grade.status == Grade.SUBMITTED:
+            grade.status = Grade.DRAFT
+            grade.version += 1
+            grade.save()
+            record(request.user, "grade.return_draft", grade, request=request)
     return redirect("assignment", pk=grade.submission.assignment_id)
 
 
@@ -195,7 +209,7 @@ def download(request, pk, kind):
             raise Http404
         doc = item.document
     try:
-        stream = verified_pdf(doc)
+        stream = verify_stored_file(doc)
     except (FileNotFoundError, ValidationError) as exc:
         record(request.user, "document.verification_failed", doc, request=request, outcome="DENIED")
         raise Http404 from exc

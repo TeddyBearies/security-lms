@@ -22,16 +22,18 @@
                 {% if s.visible_grade %}
                     <strong>{{ s.visible_grade.mark }} / {{ item.maximum }}</strong>
                     <p>{{ s.visible_grade.feedback }}</p>
-                    <small>Status: {{ s.visible_grade.status }} (v{{ s.visible_grade.version }})</small>
-                    {% if not s.visible_grade.published %}
-                        <small>· Draft mark</small>
-                    {% endif %}
+                    <small>Status: {{ s.visible_grade.get_status_display }} (v{{ s.visible_grade.version }})</small>
                     {% if approver and s.student_id != user.pk %}
                         {% if s.visible_grade.status == "SUBMITTED" %}
                             <form method="post" action="{% url 'approve_grade' s.visible_grade.pk %}">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="approve_lock">
                                 <button type="submit">Approve &amp; lock grade</button>
+                            </form>
+                            <form method="post" action="{% url 'approve_grade' s.visible_grade.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="return_draft">
+                                <button type="submit">Return to draft</button>
                             </form>
                         {% elif s.visible_grade.status == "APPROVED_LOCKED" %}
                             <form method="post" action="{% url 'approve_grade' s.visible_grade.pk %}">
@@ -45,10 +47,10 @@
                     <p>Awaiting published feedback.</p>
                 {% endif %}
                 {% if teacher and s.student_id != user.pk %}
-                    {% if not s.visible_grade or not s.visible_grade.is_locked %}
+                    {% if not s.visible_grade or s.visible_grade.status == "DRAFT" %}
                         <a href="{% url 'mark' s.pk %}">Mark submission</a>
                     {% else %}
-                        <small>Grade locked by approver</small>
+                        <small>Submitted / locked for approval</small>
                     {% endif %}
                 {% endif %}
             </article>

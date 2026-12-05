@@ -13,9 +13,6 @@ from .events import record
 from .policy import requires_mfa
 from .security import device_fingerprint
 
-# Skip session device-binding checks on these public auth routes.
-_AUTH_EXEMPT_VIEWS = {"two_factor:login", "logout", "recovery", "help"}
-
 
 class AccessPolicy:
     def __init__(self, get_response):

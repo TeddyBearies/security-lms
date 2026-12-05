@@ -89,8 +89,10 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
 
-# Password strength + HIBP k-anonymity breached-password validator
-HIBP_CHECK_ENABLED = os.getenv("CAMPUS_HIBP", "0" if LOCAL else "1") == "1"
+# Password strength + optional HIBP k-anonymity check.
+# Off by default so CampusShield stays standalone/offline on the campus LAN;
+# set CAMPUS_HIBP=1 on internet-connected hosts to screen breached passwords.
+HIBP_CHECK_ENABLED = os.getenv("CAMPUS_HIBP", "0") == "1"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation." + name}
     for name in [
@@ -137,9 +139,9 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_ABSOLUTE_TIMEOUT = 8 * 60 * 60
 PASSWORD_RESET_TIMEOUT = 900
 
-# Short-lived asymmetric JWT settings (M06-03, M06-04)
-JWT_ISSUER = os.getenv("LMS_JWT_ISSUER", "https://lms.simpsons.edu")
-JWT_AUDIENCE = os.getenv("LMS_JWT_AUDIENCE", "simpsons-lms-api")
+# Short-lived asymmetric JWT settings for the CampusShield REST API
+JWT_ISSUER = os.getenv("LMS_JWT_ISSUER", "https://campusshield.internal")
+JWT_AUDIENCE = os.getenv("LMS_JWT_AUDIENCE", "campusshield-api")
 JWT_ACCESS_TTL_SECONDS = int(os.getenv("LMS_JWT_ACCESS_TTL", "600"))  # 10 minutes
 JWT_REFRESH_TTL_SECONDS = int(os.getenv("LMS_JWT_REFRESH_TTL", str(8 * 60 * 60)))  # 8 hours
 JWT_REFRESH_IDLE_SECONDS = 900  # 15 minutes sliding idle timeout

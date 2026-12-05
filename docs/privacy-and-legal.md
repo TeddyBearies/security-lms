@@ -1,38 +1,44 @@
-# Privacy, Legal & Regulatory Alignment
+# CampusShield Privacy Governance & Legal Analysis
 
-Because the Simpsons University Secure Electronic LMS holds educational records, personal identifiers, and academic assessments, legal compliance is not just paperwork — it directly shapes our database schema, retention policies, and access controls. This document maps our implemented controls to **GDPR** and **FERPA** as the primary governance baseline for Simpsons University, while also noting how the same safeguards align with **Egyptian Personal Data Protection Law No. 151 of 2020** and **Egyptian Anti-Cyber and Information Technology Crimes Law No. 175 of 2018** for the Cairo operating context.
+CampusShield runs on **fictional adult records** (`student-1`, `student-2`, `instructor-1`, `manager-1`, `admin-1`) for the pilot and coursework evaluation. Real student data should not be loaded until the university's Data Protection Officer (DPO) and Legal Office sign off on the institutional governance items flagged below.
 
-## 1. GDPR Alignment (EU Regulation 2016/679)
+Because CampusShield is hosted on premises in Egypt, **Egyptian law is the directly applicable baseline**, while GDPR and FERPA are analyzed as conditional international frameworks for visiting students, exchange programmes, or partner universities.
 
-| GDPR Provision | Legal Expectation | Concrete Implementation in This LMS |
-|---|---|---|
-| **Art. 5 (Data Minimization & Storage Limitation)** | Collect only data needed for teaching and assessment; do not keep unnecessary personal data indefinitely. | Account forms collect only university code, name, email, department, and optional encrypted contact fields. Public self-registration is disabled so random external data never enters the database. |
-| **Art. 6 (Lawful Basis)** | Process educational records under legitimate academic/contractual necessity with clear notice. | Account creation and enrolment happen through authorized department registries, with every enrolment grant and withdrawal recorded in `Membership` and `Audit`. |
-| **Art. 15 (Right of Access)** | Let users obtain a portable copy of their personal data without undue friction. | Self-service `/privacy/export/?format=json` and `?format=pdf`, plus `GET /api/v1/privacy/export`, export the signed-in user's profile, encrypted contact fields (decrypted only for the owner), enrolments, and published grades, logging `privacy.data_exported`. |
-| **Art. 16 (Right to Rectification)** | Let individuals correct inaccurate personal details safely. | Students request profile corrections via `/profile/`; department managers review and apply changes only after in-person ID verification (`AccountCorrectionForm.identity_verified`) with HMAC concurrency checks. |
-| **Art. 17 (Right to Erasure)** | Support verified deletion/anonymisation when no overriding legal obligation prevents it. | Users request erasure via `/privacy/`; `ROLE_ADMIN` executes audited anonymisation (`/privacy/` or `POST /api/v1/privacy/erasure`) which scrubs name, email, national ID, phone, and disciplinary notes, marks `anonymized_at`, disables login, and revokes every active session and JWT family while preserving anonymized referential integrity for institutional grade statistics. |
-| **Art. 32 (Security of Processing)** | Apply state-of-the-art technical measures including encryption, confidentiality, integrity, and resilience. | AES-256-GCM field encryption (`national_id`, `phone_number`, `disciplinary_notes`, `Grade.feedback`), Argon2id passwords, TLS 1.3 + HSTS, strict RBAC, fail-closed ClamAV scanning, and encrypted 3-2-1 WORM backups. |
-| **Arts. 33 & 34 (Breach Notification — 72 Hours)** | Detect unauthorized access fast enough to notify regulators within 72 hours and affected individuals when risk is high. | Append-only structured JSON audit logs (`lms_audit`) and the CISO dashboard (`/audit/`, `/api/v1/ciso/metrics`) surface 24-hour failed logins, RBAC denials, device drift, and refresh-token replay alerts immediately. |
+## 1. Personal-Data Lifecycle & Minimisation
 
-## 2. FERPA Alignment (20 U.S.C. § 1232g — Educational Records)
+| Stage | Data Held | How CampusShield Protects It | Responsible Role |
+|---|---|---|---|
+| **Collection & minimisation** | University code, name, institutional email, department, enrolments, coursework files, marks, feedback, security audit logs | Public registration is disabled. Only Department Managers create accounts. Following our Milestone 1 minimisation rule, default onboarding and demo seed data collect **no national IDs, phone numbers, payment details, biometrics, or exam-proctoring feeds**. | Academic Registry |
+| **Access & verified corrections** | Profile details (`first_name`, `last_name`, `email`) and course records | Users view their own profile at `/profile/` and request corrections. A Department Manager applies changes only after checking university ID in person (`AccountCorrectionForm.identity_verified`) with HMAC concurrency checks. Self-service data export (JSON/PDF) is available at `/privacy/export/` and `/api/v1/privacy/export`. | Department Manager (ordinary accounts) / IT (staff roles) |
+| **Retention, erasure & post-restore rule** | Coursework files, grades, memberships, `lms_audit`, `restic` snapshots | Withdrawing an enrolment revokes course access while keeping academic history intact. Replacing a submission deletes the old file after commit and clears any stale draft mark. Users can request anonymisation at `/privacy/`; an IT Admin executes audited erasure that scrubs identifying fields, disables login, and kills all active sessions and JWTs. **Post-restore rule:** after restoring an older Samsung T7 snapshot, Registry and IT must replay any subsequent lawful erasure or correction log before reopening access so erased data never resurfaces. | Academic Registry & Systems Operations |
+| **Authorised disclosure** | Submissions, published marks, rosters, audit logs | Enforced server-side by role and section. Students see only their own submissions and `PUBLISHED` grades. Examiners and Summary readers get narrow read-only grants. Pure IT administrators cannot edit or approve academic grades. | Academic Registry / Legal & DPO |
+| **Breach detection & containment** | Suspected stolen credentials, unauthorized file access, or token replay | IT revokes factors, browser sessions, and JWT families immediately via `recovery_link --lost-authenticator` or staff revocation, preserves append-only `lms_audit` and Apache/ModSecurity logs, and escalates to the DPO. | University IT -> DPO / Legal |
 
-FERPA protects student education records (enrolments, submitted coursework, feedback, and grades) from unauthorized disclosure:
+## 2. Regulatory & Statutory Alignment
 
-- **Need-to-know scoping:** `lms/policy.py` restricts faculty strictly to the sections they actively teach (`Membership.TEACHER`). A lecturer in another department cannot view a student's submissions, feedback, or grades.
-- **No accidental draft leakage:** Students only see grades once they reach `PUBLISHED` status (and transcript exports under `M04-01`/`M04-02` filter strictly on `status=Grade.PUBLISHED`).
-- **Separation of IT admin vs academic grades:** Pure `ROLE_ADMIN` accounts cannot alter or approve academic marks, protecting grade integrity from operational overreach.
-- **Controlled auditability:** External examiners and summary reviewers receive explicit, revocable read-only grants (`EXAMINER`, `SUMMARY`) that never extend to registry edits or grade changes.
+### Directly Applicable in Egypt (Primary Baseline)
 
-## 3. Local Context Alignment (Egypt Laws 151/2020 & 175/2018)
+1. **Egypt Personal Data Protection Law No. 151 of 2020 & Executive Regulations (Ministerial Decree No. 816 of 2025):**
+   - **What it requires:** Lawful basis for processing, purpose limitation, data minimisation, accuracy and data-subject rights (access, correction, erasure), strong technical safeguards, DPO appointment, Personal Data Protection Centre (PDPC) licensing where required, cross-border transfer restrictions, and statutory breach notification (72 hours to the PDPC and affected individuals where applicable).
+   - **How CampusShield aligns:** Keeping PostgreSQL, private coursework files, and encrypted Samsung T7 backups physically inside Egypt avoids unnecessary cross-border transfers. Argon2id hashing, TLS 1.3, AES-256-GCM field encryption on sensitive text columns (`Grade.feedback`), strict RBAC, and the `/privacy/` export and anonymisation portal directly support technical compliance and data-subject rights.
+   - **Institutional sign-off needed before live rollout:** Confirm PDPC controller/processor licensing status, ratify retention schedules, and register the university DPO escalation contact.
 
-For deployments hosted in Egypt or serving local university branches, the same technical architecture satisfies the core obligations of local legislation:
+2. **Egypt Anti-Cyber and Information Technology Crimes Law No. 175 of 2018:**
+   - **What it requires:** Protects system integrity against unlawful access, interception, or data alteration, and requires operators to preserve tamper-evident technical access logs for incident investigations.
+   - **How CampusShield aligns:** PostgreSQL revokes `UPDATE` and `DELETE` on `lms_audit` from the runtime database user, SHA-256 checks detect silent file tampering on every download, and Apache/ModSecurity logs record blocked attack probes without leaking credentials or recovery URLs.
 
-- **Egypt PDPL (Law No. 151 of 2020):** Mirrors GDPR principles on lawful collection, purpose limitation, access/rectification/erasure requests, technical security controls, and mandatory breach reporting to the Personal Data Protection Center within 72 hours.
-- **Egypt Anti-Cybercrime Law (Law No. 175 of 2018):** Requires service providers to preserve tamper-evident technical access logs and protect system integrity against unlawful access or data alteration. Our PostgreSQL-enforced append-only `lms_audit` table (where `UPDATE` and `DELETE` are revoked from the application DB role) and SHA-256 document verification directly support forensic integrity.
+### Conditionally Applicable International Frameworks
 
-## 4. Logging Hygiene & Sensitive Data Redaction
+3. **EU General Data Protection Regulation (GDPR — Regulation 2016/679):**
+   - Applies under Art. 3(2) if the university enrolls students or works with external examiners located in the EU/EEA.
+   - CampusShield's controls map cleanly to **Art. 5** (minimisation), **Art. 6** (documented academic basis), **Arts. 15–17** (self-service export at `/privacy/export/`, verified corrections at `/profile/`, audited anonymisation at `/privacy/`), **Art. 32** (Argon2id, TLS 1.3, AES-256-GCM, TOTP MFA, ClamAV), and **Arts. 33–34** (real-time security telemetry on `/audit/` to meet the 72-hour notification clock).
 
-Security logs are useless if they leak the very secrets they are meant to protect. Across both Apache (`deploy/apache.conf`) and Django (`lms/events.py`, `campus/settings.py`):
-- Passwords, TOTP secrets, JWT strings, refresh cookies, and recovery tokens are **never** written to `lms_audit` or application logs.
-- `deploy/apache.conf` logs only timestamp, HTTP status, and response duration (`"%t %>s %D"`) and restricts ModSecurity audit parts to `AZ` so single-use recovery URLs and uploaded coursework bytes never land in plain text inside web server logs.
-- `Referrer-Policy: no-referrer` stops internal URLs from leaking into outbound browser requests.
+4. **US Family Educational Rights and Privacy Act (FERPA — 20 U.S.C. § 1232g):**
+   - Applies only under US dual-degree or exchange partner agreements.
+   - Supported by strict section-scoped faculty access (need-to-know educational interest), `PUBLISHED`-only student grade visibility, and separation of IT administration from academic marking.
+
+## 3. Log Hygiene & User Safety Guidance (`/help/`)
+
+Security logs should never become a second leak. In [deploy/apache.conf](../deploy/apache.conf), access logs record only `"%t %>s %D"` and ModSecurity uses `SecAuditLogParts AZ`, keeping passwords, TOTP tokens, single-use recovery paths, and uploaded files out of plain-text server logs. `Referrer-Policy: no-referrer` stops internal paths from leaking out of the browser.
+
+Every user can reach `/help/` straight from the sign-in screen for four practical habits: check the exact `campusshield.internal` HTTPS address before signing in, use a unique 12+ character passphrase, always click **Sign out** on shared lab computers (never saving passwords in the browser), and report lost authenticators or unexpected account changes to Registry and IT in person.

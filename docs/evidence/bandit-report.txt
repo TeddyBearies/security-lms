@@ -1,4 +1,4 @@
-Run started:2026-12-05 11:23:41.415418+00:00
+Run started:2026-12-05 14:53:38.738133+00:00
 
 Test results:
 >> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
@@ -31,46 +31,46 @@ Test results:
    Severity: Low   Confidence: High
    CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
    More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html
-   Location: lms/security.py:87:8
-86	                return decoded
-87	        except Exception:
-88	            pass
-89	        return hashlib.sha256(raw.encode("utf-8")).digest()
+   Location: lms/security/encryption.py:26:8
+25	                return decoded
+26	        except Exception:
+27	            pass
+28	        return hashlib.sha256(raw_key.encode("utf-8")).digest()
 
 --------------------------------------------------
 >> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Bearer'
    Severity: Low   Confidence: Medium
    CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
    More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
-   Location: lms/views/api.py:170:12
-169	            "access_token": access_jwt,
-170	            "token_type": "Bearer",
-171	            "expires_in": settings.JWT_ACCESS_TTL_SECONDS,
-172	            "role": user.effective_role,
-173	        }
-174	    )
-175	    set_refresh_cookie(response, raw_refresh)
-176	    return response
+   Location: lms/views/api/auth.py:77:12
+76	            "access_token": access_jwt,
+77	            "token_type": "Bearer",
+78	            "expires_in": settings.JWT_ACCESS_TTL_SECONDS,
+79	            "role": user.effective_role,
+80	        }
+81	    )
+82	    set_refresh_cookie(response, raw_refresh)
+83	    return response
 
 --------------------------------------------------
 >> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Bearer'
    Severity: Low   Confidence: Medium
    CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
    More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
-   Location: lms/views/api.py:200:12
-199	            "access_token": access_jwt,
-200	            "token_type": "Bearer",
-201	            "expires_in": settings.JWT_ACCESS_TTL_SECONDS,
-202	            "role": account.effective_role,
-203	        }
-204	    )
-205	    set_refresh_cookie(response, new_raw_refresh)
-206	    return response
+   Location: lms/views/api/auth.py:107:12
+106	            "access_token": access_jwt,
+107	            "token_type": "Bearer",
+108	            "expires_in": settings.JWT_ACCESS_TTL_SECONDS,
+109	            "role": account.effective_role,
+110	        }
+111	    )
+112	    set_refresh_cookie(response, new_raw_refresh)
+113	    return response
 
 --------------------------------------------------
 
 Code scanned:
-	Total lines of code: 3916
+	Total lines of code: 4113
 	Total lines skipped (#nosec): 0
 	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 3
 

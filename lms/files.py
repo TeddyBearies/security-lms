@@ -67,7 +67,7 @@ def _detect_and_validate_upload(upload, data):
     return ALLOWED_FORMATS[".zip"]
 
 
-def store_pdf(user, upload, replacing=None):
+def store_upload(user, upload, replacing=None):
     """Validate, virus-scan, and store a coursework file (PDF, DOCX, or ZIP) privately.
 
     Caller holds a database transaction. We scan the exact bytes that will be written.
@@ -123,7 +123,7 @@ def store_pdf(user, upload, replacing=None):
         raise
 
 
-def verified_pdf(document):
+def verify_stored_file(document):
     """Re-hash stored bytes before every download to catch silent tampering."""
     with (settings.PRIVATE_ROOT / document.location.hex).open("rb") as stream:
         data = stream.read(MAX_FILE + 1)

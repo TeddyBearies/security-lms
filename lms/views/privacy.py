@@ -13,9 +13,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from ..events import record
-from ..jwt_auth import revoke_user_sessions_and_tokens
 from ..models import Account, Grade, TranscriptRecord
-from ..security import build_simple_pdf, verify_transcript_signature
+from ..security.tokens import revoke_user_sessions_and_tokens
+from ..security.transcripts import build_simple_pdf, verify_transcript_signature
 from .api import build_signed_transcript_data
 
 
@@ -109,7 +109,7 @@ def privacy_export(request):
                 f"- {g['submission__assignment__offering__course__code']} | "
                 f"{g['submission__assignment__title']}: {g['mark']} ({g['status']})"
             )
-        pdf_bytes = build_simple_pdf("Simpsons University — Personal Data Export (GDPR)", lines)
+        pdf_bytes = build_simple_pdf("CampusShield LMS - Personal Data Export (PDPL / GDPR)", lines)
         resp = HttpResponse(pdf_bytes, content_type="application/pdf")
         resp["Content-Disposition"] = 'attachment; filename="personal-data-export.pdf"'
         return resp
@@ -140,7 +140,9 @@ def transcript_export(request):
             f"Issued: {payload['issued_at']}",
             f"Verification ID: {payload['verification_id']}",
             f"SHA-256: {digest}",
-            f"Ed25519 Signature: {signature[:48]}...",
+            # Wrap the full 88-char base64 Ed25519 signature across two lines so nothing is truncated.
+            f"Ed25519 Signature (1/2): {signature[:48]}",
+            f"Ed25519 Signature (2/2): {signature[48:]}",
             "",
             "Published Grades:",
         ]
@@ -150,7 +152,7 @@ def transcript_export(request):
             lines.append(
                 f"  {g['course_code']} ({g['section']}) - {g['assignment']}: {g['mark']} / {g['maximum']}"
             )
-        pdf_bytes = build_simple_pdf("Simpsons University — Official Signed Transcript", lines)
+        pdf_bytes = build_simple_pdf("CampusShield LMS - Official Signed Transcript", lines)
         resp = HttpResponse(pdf_bytes, content_type="application/pdf")
         resp["Content-Disposition"] = 'attachment; filename="official-transcript.pdf"'
         return resp

@@ -1,22 +1,37 @@
-# Simpsons University Secure Electronic LMS (`SRS-KH6000CMD-ENT-v3.0`)
+# CampusShield Secure LMS
 
-This repository holds the hardened Django 5.2 + PostgreSQL learning management system built for the **KH6000CMD Security of Systems** enterprise specification (*Simpsons University Secure Electronic LMS*). It replaces the earlier Milestone 1 prototype with full P0, P1, P2, and P3 security controls across authentication, role-based access control, multi-format upload scanning, multi-stage grade approval, short-lived asymmetric JWTs, AES-256-GCM column encryption, GDPR data-subject rights, and Ed25519-signed academic transcripts.
+CampusShield is a hardened Django 5.2 and PostgreSQL learning management system built for **KH6000CMD Security of Systems**. It started as an on-premises Egypt university LMS prototype adapted from our Milestone 1 proposal, and then grew through a second round of security hardening covering stronger password hashing, multi-stage grade approvals, short-lived RS256 API tokens with refresh-replay protection, multi-format ClamAV upload scanning, AES-256-GCM encryption for sensitive columns, PDPL/GDPR data-subject rights, and Ed25519-signed academic transcripts.
 
-## What Is Inside
+Everything runs standalone on an Ubuntu 24.04 server in Egypt with zero dependency on external internet services for day-to-day teaching or sign-in, backed up to a separate encrypted Samsung T7 drive.
 
-- **Hardened Web & REST API (`campus/`, `lms/`):**
-  - **Authentication & Passwords:** Tuned Argon2id hashing (`time_cost=3`, `memory_cost=65536` KiB, `parallelism=4`), 12-character minimum length, Have I Been Pwned k-anonymity breach checks (`HIBPPasswordValidator`), mandatory TOTP MFA for Faculty, Approvers, and Admins, plus sliding-window exponential backoff (5 failures trigger a 15-minute lockout).
-  - **Sessions & Asymmetric JWTs (`lms/jwt_auth.py`, `lms/middleware.py`):** 15-minute sliding inactivity timeout, 8-hour absolute session cap, device and `/24` subnet drift invalidation, strict `__Host-` `HttpOnly; Secure; SameSite=Strict` cookies in production, and 10-minute RS256 access tokens paired with rotating HttpOnly refresh cookies. Replaying a spent refresh cookie revokes the entire token family immediately and adds active access `jti` values to the server deny-list. Nothing sensitive is ever placed in `localStorage` or `sessionStorage`.
-  - **5-Role RBAC & Grade State Machine (`lms/policy.py`, `lms/views/api.py`, `lms/views/assessments.py`):** Enforces server-side scoping for `ROLE_STUDENT`, `ROLE_FACULTY`, `ROLE_APPROVER`, `ROLE_ADMIN`, and `SERVICE_ACCOUNT`. Pure `ROLE_ADMIN` accounts cannot modify academic grades. Grades follow a strict `DRAFT -> SUBMITTED -> APPROVED_LOCKED -> PUBLISHED` lifecycle with optimistic version locking (`409 Conflict` on stale updates).
-  - **Secure Multi-Format Uploads (`lms/files.py`):** Accepts PDF, DOCX, and ZIP files up to 10 MB (100 MB per-account quota), validates magic bytes and archive structure (blocking `../` path traversal and zip bombs), streams raw bytes over stdin to ClamAV (`clamdscan --no-summary -`) fail-closed, stores files under UUIDv4 names in a `0700` directory outside the webroot, and re-verifies SHA-256 hashes before every download.
-  - **PII Encryption, GDPR & Signed Transcripts (`lms/security.py`, `lms/views/privacy.py`):** Encrypts `national_id`, `phone_number`, `disciplinary_notes`, and `Grade.feedback` at the field level using AES-256-GCM with a fresh 96-bit random nonce per write. Provides a self-service GDPR portal for JSON/PDF data export and admin-approved anonymisation, plus deterministic CSV/PDF/Ed25519-signed JSON transcripts with a public verification endpoint (`/transcript/verify/`, `/api/v1/transcript/verify`).
-  - **CISO Telemetry & Immutable Audit Trail (`lms/events.py`, `lms/views/registry.py`):** Emits structured JSON audit records (`timestamp`, `actor_id`, `role`, `action`, `resource_id`, `ip`, `outcome`, `details`) into an append-only PostgreSQL table (`lms_audit` revokes `UPDATE`/`DELETE` from the runtime DB user) and surfaces live 24-hour metrics at `/audit/` and `/api/v1/ciso/metrics`.
-- **Hardening & Deployment Configs (`deploy/`):** Apache 2.4 TLS + ModSecurity OWASP CRS reverse proxy (`deploy/apache.conf`), hybrid cloud-to-on-prem TLS 1.3 mTLS gateway (`deploy/gateway-mtls.conf`), PostgreSQL least-privilege grants (`deploy/runtime-grants.sql`), systemd service unit (`deploy/campusshield.service`), and 3-2-1 encrypted restic backup script (`deploy/backup.sh`).
-- **API Specs, Load Profile & Security Tests (`docs/`, `tests/`):** OpenAPI 3.1 contract (`docs/openapi.yaml`), Postman collection (`docs/postman_collection.json`), Locust load profile (`tests/load/locustfile.py`), live HTTP DAST/exploit suite (`tests/security/exploit_dast_suite.py`), and 55 automated Django security tests (`lms/test*.py`).
+## What Is Implemented
+
+- **Authentication & Role Separation (`campus/`, `lms/policy.py`, `lms/security/`):**
+  - Tuned Argon2id password hashing (`time_cost=3`, `memory_cost=65536` KiB, `parallelism=4`) with a 12-character minimum. Optional HIBP k-anonymity breach checking (`HIBPPasswordValidator`) is built in and unit-tested, but stays off by default (`CAMPUS_HIBP=0`) so routine sign-in stays strictly offline on the campus LAN.
+  - No public self-registration. Department managers create accounts and named OS-group operators (`campusshield-recovery`) issue 15-minute single-use activation or recovery links.
+  - Mandatory TOTP MFA (`django-two-factor-auth`) with single-use static backup codes for teachers, managers, and IT administrators across both the web interface and the JSON API.
+  - Eight-role CampusShield capability boundaries (`Student`, `Teacher`, `Examiner`, `Summary`, `Department Manager`, `IT Administrator`, `Audit Reader`, and OS `Recovery Operator`) paired with a 4-stage grade approval lock (`DRAFT -> SUBMITTED -> APPROVED_LOCKED -> PUBLISHED`) and optimistic version checks (`HTTP 409 Conflict`). Pure IT administrators cannot edit or approve academic marks.
+- **Sessions, Strict Cookies & Asymmetric JWTs (`lms/middleware.py`, `lms/security/tokens.py`):**
+  - Zero tokens in `localStorage` or `sessionStorage`. Production cookies use `__Host-` prefixes with `HttpOnly`, `Secure`, `SameSite=Strict`, and `Path=/`.
+  - Browser sessions enforce a 15-minute sliding idle timeout, an 8-hour hard cap, and device + `/24` subnet drift checks.
+  - The `/api/v1/` JSON interface validates every body with strict Pydantic v2 schemas (`extra="forbid"`), issues 10-minute RS256 access tokens (explicitly blocking `alg: none` and `HS256`), and rotates single-use HttpOnly refresh cookies. Replaying a spent refresh cookie immediately kills the entire `RefreshTokenFamily` and deny-lists live access `jti` values.
+  - `django-axes` plus a sliding-window exponential-backoff limiter (`AuthRateLimit`) throttle login, refresh, and recovery abuse (`HTTP 429` with `Retry-After`).
+- **Private Coursework Uploads (`lms/files.py`, `deploy/apache.conf`):**
+  - Accepts PDF, DOCX, and ZIP coursework up to 10 MB per file (100 MB per owner; 12 MB Apache cap).
+  - Checks extension allowlists, magic bytes, DOCX `[Content_Types].xml`, ZIP path traversal (`../`), and a 50 MB uncompressed zip-bomb cap before streaming raw bytes over stdin to ClamAV (`clamdscan --no-summary -`) fail-closed.
+  - Saves clean files outside the webroot under UUIDv4 names (`0700` directory) and re-verifies SHA-256 hashes before every download.
+- **Encryption, Privacy & Signed Transcripts (`lms/security/encryption.py`, `lms/views/privacy.py`):**
+  - Encrypts sensitive columns (including `Grade.feedback`) at the database field layer with AES-256-GCM and a fresh 96-bit random nonce per write, while keeping demo accounts free of unnecessary national IDs or phone numbers to honor data minimisation.
+  - Self-service privacy portal (`/privacy/`, `/api/v1/privacy/*`) for personal data export (JSON/PDF) and audited admin anonymisation aligned with **Egypt PDPL Law No. 151/2020 & Ministerial Decree No. 816/2025**, **Egypt Law No. 175/2018**, and conditional GDPR/FERPA alignment.
+  - Deterministic `PUBLISHED`-only transcripts in CSV, PDF, and Ed25519-signed JSON with public verification at `/transcript/verify/` and `/api/v1/transcript/verify`.
+- **Append-Only Audit Trail & Encrypted Backups (`lms/events.py`, `deploy/`):**
+  - Structured JSON audit records write to `lms_audit`, where PostgreSQL (`deploy/runtime-grants.sql`) revokes `UPDATE` and `DELETE` from the `campusshield` runtime role.
+  - `/audit/` and `/api/v1/ciso/metrics` show 24-hour failed logins, RBAC denials, token replay alerts, active session/family counts, and latest backup status.
+  - `deploy/backup.sh` and `deploy/mac-backup.py` coordinate atomic PostgreSQL + private-file `restic` snapshots onto the encrypted Samsung T7 drive (24h RPO, 30-min service RTO target, 2.15 s measured restore drill), with an optional Phase 2 off-site WORM replication hook.
 
 ## Quick Local Setup (PostgreSQL)
 
-The application targets PostgreSQL exclusively so database-level constraints, row locks (`SELECT ... FOR UPDATE`), and least-privilege grants behave the same locally and in production.
+CampusShield runs on PostgreSQL so row-level locks (`SELECT ... FOR UPDATE`), database constraints, and least-privilege grants behave identically in development and on Ubuntu.
 
 ```bash
 python3 -m venv .venv
@@ -26,7 +41,6 @@ pip install -r requirements.txt
 export CAMPUS_LOCAL=1
 export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
 export PGDATABASE="campusshield"
-# Set PGHOST / PGUSER as needed for your local PostgreSQL instance
 
 python manage.py migrate
 python manage.py seed_lms
@@ -34,38 +48,38 @@ python manage.py check
 python manage.py test lms -v 2
 ```
 
-To run the production deployment check (no warnings allowed):
+Production configuration check (must report zero issues):
 
 ```bash
-CAMPUS_LOCAL=0 DJANGO_ALLOWED_HOSTS="lms.simpsons.edu" \
+CAMPUS_LOCAL=0 CAMPUS_HOSTS="campusshield.internal" \
   DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" \
   python manage.py check --deploy
 ```
 
-To run the live DAST, exploit-verification, and concurrency benchmark suite against Gunicorn:
+Live DAST, exploit verification, and concurrent API benchmark against 4-worker Gunicorn:
 
 ```bash
 gunicorn campus.wsgi:application --bind 127.0.0.1:8011 --workers 4 &
 python tests/security/exploit_dast_suite.py http://127.0.0.1:8011
 ```
 
-## Verification Snapshot
+## Verification Summary
 
 | Check | Scope | Result |
 |---|---|---|
 | `manage.py check --deploy` | Production Django security audit (macOS & Ubuntu 24.04) | **0 issues** (0 errors, 0 warnings) |
-| `manage.py test lms` | 55 automated unit & integration tests (PG17 & Ubuntu PG16) | **55 / 55 passed** |
-| `tests/security/exploit_dast_suite.py` | Live 4-worker Gunicorn DAST, CSRF, IDOR, `alg:none`, replay, Ed25519, load | **11 / 11 passed** (51.49 ms median, 367.7 req/s) |
-| `bandit -r campus lms -x "lms/test*.py"` | Static application security testing (3,916 LOC) | **0 High, 0 Medium**, 5 benign Low |
-| `pip-audit -r requirements.txt` | Dependency vulnerability scan | **0 known CVEs** |
-| Ubuntu 24.04.5 LTS Live Stack | Apache 2.4 + ModSecurity CRS 3.3.5 + ClamAV 1.5.4 + UFW + Nmap | SQLi/XSS **403**, EICAR **FOUND**, PG TCP closed |
+| `manage.py test lms` | Automated unit & integration tests (PG17 & Ubuntu PG16) | **56 / 56 passed** |
+| `tests/security/exploit_dast_suite.py` | Live 4-worker Gunicorn DAST, CSRF, IDOR, `alg:none`, replay, Ed25519, load | **11 / 11 passed** (56.05 ms median, 343.1 req/s) |
+| `bandit -r campus lms -x "lms/test*.py"` | Static code analysis | **0 High, 0 Medium** |
+| `pip-audit -r requirements.txt` | Dependency CVE scan | **0 known vulnerabilities** |
+| Ubuntu 24.04.5 LTS Live Stack | Apache 2.4 + ModSecurity CRS 3.3.5 + ClamAV 1.5.4 + UFW + Nmap | SQLi/XSS **403**, EICAR **FOUND**, PG 5432 closed |
 
 ## Key Documentation
 
-- [docs/requirements-traceability-matrix.md](docs/requirements-traceability-matrix.md) — Full `M01-01` to `M10-03` requirement traceability matrix
-- [docs/security.md](docs/security.md) — Threat model, control inventory, and live verification evidence
-- [docs/security-design-and-rpo-rto.md](docs/security-design-and-rpo-rto.md) — Cryptographic choices, 6-layer hybrid topology, and 3-2-1 WORM BCDR plan
-- [docs/privacy-and-legal.md](docs/privacy-and-legal.md) — GDPR, FERPA, and Egypt PDPL / Cybercrime Law alignment
-- [docs/proposal-alignment.md](docs/proposal-alignment.md) — Evolution from Milestone 1 to `SRS-KH6000CMD-ENT-v3.0`
-- [docs/deployment.md](docs/deployment.md) — Ubuntu 24.04 deployment and hardening walkthrough
-- [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.1 specification for `/api/v1/`
+- [docs/proposal-alignment.md](docs/proposal-alignment.md) — CampusShield Milestone 1 baseline & Phase 2 hardening alignment
+- [docs/requirements-traceability-matrix.md](docs/requirements-traceability-matrix.md) — Control-by-control traceability matrix
+- [docs/security.md](docs/security.md) — Threat model, implemented controls, and verification records
+- [docs/security-design-and-rpo-rto.md](docs/security-design-and-rpo-rto.md) — Cryptographic choices, Egypt on-prem + Samsung T7 BCDR, and proposed Phase 2 hybrid expansion
+- [docs/privacy-and-legal.md](docs/privacy-and-legal.md) — Egypt PDPL 151/2020 + Decree 816/2025, Law 175/2018, and conditional GDPR/FERPA analysis
+- [docs/deployment.md](docs/deployment.md) — Ubuntu 24.04 deployment and hardening guide
+- [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.1 contract for `/api/v1/`

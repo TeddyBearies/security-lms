@@ -3,7 +3,7 @@
 {% block content %}
     <div class="page-container">
         <h1>Verify Official Academic Transcript</h1>
-        <p>Paste the JSON contents of a Simpsons University Ed25519-signed transcript below to verify its cryptographic authenticity and integrity.</p>
+        <p>Paste the JSON contents of a CampusShield Ed25519-signed transcript below to verify its cryptographic authenticity and integrity.</p>
 
         <form method="post" action="{% url 'transcript_verify' %}">
             {% csrf_token %}

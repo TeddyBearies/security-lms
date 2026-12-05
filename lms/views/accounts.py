@@ -5,12 +5,12 @@ from django.http import HttpResponse
 from django.urls import reverse_lazy
 
 from ..events import record
-from ..jwt_auth import (
+from ..security.rate_limit import (
     check_rate_limit,
     clear_rate_limit,
     record_rate_limit_failure,
-    revoke_user_sessions_and_tokens,
 )
+from ..security.tokens import revoke_user_sessions_and_tokens
 
 
 class RecoveryConfirm(PasswordResetConfirmView):

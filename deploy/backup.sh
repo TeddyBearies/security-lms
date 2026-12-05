@@ -1,9 +1,9 @@
 #!/bin/sh
-# Simpsons University 3-2-1 Encrypted Backup Script (SRS-KH6000CMD-ENT-v3.0 M09-01, M09-02)
+# CampusShield Encrypted Backup Script (PostgreSQL + Private Coursework Store)
 #
 # Copy 1: Live PostgreSQL 16/17 database + private 0700 document store.
-# Copy 2: Local encrypted restic repository on a dedicated backup volume (RESTIC_REPOSITORY).
-# Copy 3: Optional off-site immutable / WORM object-lock replica (RESTIC_OFFSITE_REPOSITORY)
+# Copy 2: Local encrypted restic repository on a separate device (e.g. Samsung T7 via mac-backup.py).
+# Copy 3: Optional Phase 2 off-site immutable / WORM target (RESTIC_OFFSITE_REPOSITORY)
 #         or encrypted stdout archive (--export-encrypted) for air-gapped transfer.
 set -eu
 umask 077

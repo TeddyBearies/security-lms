@@ -52,6 +52,9 @@ class SubmissionAndStorageTests(TestCase):
         cls.ada = Account.objects.create_user("student-1", department=cls.dept)
         cls.leo = Account.objects.create_user("student-2", department=cls.dept)
         cls.teacher = Account.objects.create_user("teacher-1", department=cls.dept)
+        cls.approver = Account.objects.create_user(
+            "approver-1", department=cls.dept, role=Account.ROLE_APPROVER, manager=True
+        )
         cls.other_teacher = Account.objects.create_user(
             "teacher-2", department=cls.dept
         )
@@ -187,7 +190,7 @@ class SubmissionAndStorageTests(TestCase):
         self.sign_in(self.ada)
         self.assertNotContains(self.client.get(task_url), "Clear entity model.")
 
-        # Publish grade -> Ada sees it; Leo does not.
+        # Submit for approval -> Approver locks & publishes -> Ada sees it; Leo does not.
         self.sign_in(self.teacher, staff=True)
         self.assertRedirects(
             self.client.post(
@@ -195,12 +198,18 @@ class SubmissionAndStorageTests(TestCase):
                 {
                     "mark": 17,
                     "feedback": "Clear entity model.",
-                    "published": "on",
+                    "submit_for_approval": "on",
                     "version": sub.document_id,
                 },
             ),
             task_url,
         )
+        grade = Grade.objects.get(submission=sub)
+        self.assertEqual(grade.status, Grade.SUBMITTED)
+        self.sign_in(self.approver, staff=True)
+        approve_url = reverse("approve_grade", args=[grade.pk])
+        self.client.post(approve_url, {"action": "approve_lock"})
+        self.client.post(approve_url, {"action": "publish"})
         self.sign_in(self.ada)
         self.assertContains(self.client.get(task_url), "Clear entity model.")
         self.sign_in(self.leo)

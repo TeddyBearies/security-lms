@@ -6,7 +6,7 @@ from django.utils import timezone
 def site_layout(request):
     # Share one clean site layout across every page in the portal.
     return {
-        "site_name": "Simpsons University LMS",
+        "site_name": "CampusShield LMS",
         "current_year": timezone.localdate().year,
         "home_url": reverse("home"),
         "base_css": static("lms/css/base.css"),

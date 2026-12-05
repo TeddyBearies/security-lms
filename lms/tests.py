@@ -179,7 +179,18 @@ class CampusAccessTests(TestCase):
         task_url = reverse("assignment", args=[self.task.pk])
         self.assertNotContains(self.client.get(task_url), payload["feedback"])
         self.sign_in(self.teacher, True)
-        self.client.post(mark, {**payload, "published": "on"})
+        # Faculty cannot bypass the approver by posting published="on" directly.
+        self.client.post(mark, {**payload, "published": "on", "submit_for_approval": "on"})
+        grade = Grade.objects.get(submission=sub)
+        self.assertEqual(grade.status, Grade.SUBMITTED)
+        self.assertFalse(grade.published)
+        self.sign_in(self.learner)
+        self.assertNotContains(self.client.get(task_url), payload["feedback"])
+        # Department approver locks and then publishes the grade.
+        self.sign_in(self.manager, True)
+        approve_url = reverse("approve_grade", args=[grade.pk])
+        self.client.post(approve_url, {"action": "approve_lock"})
+        self.client.post(approve_url, {"action": "publish"})
         self.sign_in(self.learner)
         self.assertContains(self.client.get(task_url), payload["feedback"])
         with self.captureOnCommitCallbacks(execute=True):

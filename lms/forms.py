@@ -15,7 +15,9 @@ class SectionForm(forms.ModelForm):
 
 
 class ContentForm(SectionForm):
-    attachment = forms.FileField(required=False, help_text="Optional PDF, up to 5 MiB.")
+    attachment = forms.FileField(
+        required=False, help_text="Optional PDF, DOCX, or ZIP, up to 10 MB."
+    )
 
     class Meta:
         model = Content
@@ -26,7 +28,7 @@ class ContentForm(SectionForm):
     def clean(self):
         data = super().clean()
         if not (data.get("body") or data.get("external_url") or data.get("attachment") or self.instance.document_id):
-            raise forms.ValidationError("Add some text, a reviewed link or a PDF.")
+            raise forms.ValidationError("Add some text, a reviewed link, or an attachment.")
         return data
 
 
@@ -64,10 +66,14 @@ class AssignmentForm(SectionForm):
 class GradeForm(forms.ModelForm):
     version = forms.IntegerField(widget=forms.HiddenInput)
     grade_version = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    submit_for_approval = forms.BooleanField(
+        required=False,
+        label="Submit this grade to the department approver for sign-off",
+    )
 
     class Meta:
         model = Grade
-        fields = ["mark", "feedback", "published"]
+        fields = ["mark", "feedback"]
 
 
 class UploadForm(forms.Form):

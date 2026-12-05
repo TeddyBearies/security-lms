@@ -1,15 +1,15 @@
 openapi: 3.1.0
 info:
-  title: Simpsons University Secure LMS API
-  version: 3.0.0
+  title: CampusShield Secure LMS API
+  version: 2.0.0
   description: >
-    Hardened REST API for SRS-KH6000CMD-ENT-v3.0. Uses short-lived RS256 Bearer
+    Hardened REST API for the CampusShield LMS. Uses short-lived RS256 Bearer
     access tokens (10 min TTL) paired with HttpOnly, Secure, SameSite=Strict
     rotating refresh cookies (`__Host-refresh_token`). All JSON request bodies
     enforce strict Pydantic allowlist schemas (`extra="forbid"`).
 servers:
-  - url: https://lms.simpsons.edu
-    description: Production HTTPS endpoint (TLS 1.3 + ModSecurity WAF)
+  - url: https://campusshield.internal
+    description: CampusShield Ubuntu HTTPS endpoint (TLS 1.3 + ModSecurity WAF)
   - url: http://127.0.0.1:8000
     description: Local development server (CAMPUS_LOCAL=1)
 

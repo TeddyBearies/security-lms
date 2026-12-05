@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from ..course_modules import course_modules
 from ..events import record
-from ..files import discard, store_pdf
+from ..files import discard, store_upload
 from ..forms import AssignmentForm, ContentForm
 from ..models import Assignment, Content, Document, Membership, Submission
 from ..policy import manages, privileged, roles, teaching_scope, visible_offerings
@@ -79,7 +79,7 @@ def author(request, pk, kind):
         item.offering = offering
         try:
             if upload := form.cleaned_data.get("attachment"):
-                item.document = store_pdf(request.user, upload)
+                item.document = store_upload(request.user, upload)
         except ValidationError as exc:
             record(request.user, "upload.denied", offering)
             form.add_error("attachment", exc)
@@ -137,7 +137,7 @@ def edit_content(request, pk):
         try:
             if upload:
                 previous = removable_attachment(item)
-                item.document = store_pdf(request.user, upload, replacing=previous)
+                item.document = store_upload(request.user, upload, replacing=previous)
         except ValidationError as exc:
             form.add_error("attachment", exc)
             record(request.user, "upload.denied", item)

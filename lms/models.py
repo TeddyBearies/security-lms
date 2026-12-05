@@ -1,4 +1,4 @@
-"""Database models for Simpsons University Secure LMS (SRS-KH6000CMD-ENT-v3.0)."""
+"""Database models for the CampusShield Secure LMS."""
 
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinValueValidator, URLValidator
@@ -256,13 +256,8 @@ class Grade(models.Model):
         return self.status in {self.APPROVED_LOCKED, self.PUBLISHED}
 
     def save(self, *args, **kwargs):
-        # Keep the legacy `published` boolean and the workflow `status` in sync.
-        if self.status == self.PUBLISHED:
-            self.published = True
-        elif self.published and self.status == self.DRAFT:
-            self.status = self.PUBLISHED
-        else:
-            self.published = False
+        # Status is the single source of truth; only PUBLISHED grades are visible to students.
+        self.published = self.status == self.PUBLISHED
         super().save(*args, **kwargs)
 
 

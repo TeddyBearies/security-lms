@@ -264,7 +264,6 @@ class PermissionsFormProtectionAndAuditTests(TestCase):
             {
                 "mark": 16,
                 "feedback": "Good start.",
-                "published": "on",
                 "version": sub.document_id,
             },
         )

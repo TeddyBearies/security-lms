@@ -1,15 +1,26 @@
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
+from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from ..events import record
 from ..forms import AccountForm, CourseForm, OfferingForm, ScopeForm, StaffForm
-from ..models import Account, Audit, Course, Membership, Offering
+from ..security.tokens import revoke_user_sessions_and_tokens
+from ..models import (
+    Account,
+    Audit,
+    BackupStatus,
+    Course,
+    Membership,
+    Offering,
+    RefreshTokenFamily,
+)
 
 
 def registry_access(view):
@@ -125,8 +136,6 @@ def staff(request):
         target.save(update_fields=[data["privilege"]])
         if not granted:
             # Deactivating an account or revoking privileges immediately kills active sessions & JWTs.
-            from ..jwt_auth import revoke_user_sessions_and_tokens
-
             revoke_user_sessions_and_tokens(target)
         record(request.user, f"{data['privilege']}.{data['action']}", target, request=request)
         return redirect("registry")
@@ -137,21 +146,16 @@ def staff(request):
 
 @login_required
 def audit(request):
-    """CISO Security & Health Dashboard with structured JSON log export (M10-01, M10-02)."""
+    """CISO Security & Health Dashboard with structured JSON log export."""
     if not (request.user.administrator or request.user.audit_reader):
         raise PermissionDenied
 
     events = list(Audit.objects.order_by("-pk")[:200])
     if request.GET.get("format") == "json":
-        from django.http import JsonResponse
-
         return JsonResponse(
             {"events": [e.as_structured_dict() for e in events]},
             json_dumps_params={"indent": 2},
         )
-
-    from django.contrib.sessions.models import Session
-    from ..models import BackupStatus, RefreshTokenFamily
 
     since_24h = timezone.now() - timezone.timedelta(hours=24)
     metrics = {
