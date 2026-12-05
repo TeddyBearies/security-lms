@@ -63,6 +63,7 @@ class AssignmentForm(SectionForm):
 
 class GradeForm(forms.ModelForm):
     version = forms.IntegerField(widget=forms.HiddenInput)
+    grade_version = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
     class Meta:
         model = Grade
@@ -71,7 +72,7 @@ class GradeForm(forms.ModelForm):
 
 class UploadForm(forms.Form):
     document = forms.FileField(
-        help_text="PDF only, up to 5 MiB. Replaces your previous submission."
+        help_text="PDF, DOCX, or ZIP, up to 10 MB. Replaces your previous submission."
     )
 
 

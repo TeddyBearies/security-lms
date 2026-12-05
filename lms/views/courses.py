@@ -16,7 +16,7 @@ from ..policy import manages, privileged, roles, teaching_scope, visible_offerin
 def home(request):
     if not request.user.is_authenticated:
         return render(request, "public/home.html", {
-            "home_css": static("original/css/public/home.css"),
+            "home_css": static("lms/css/public/home.css"),
             "home_actions_template": "lms/visitor_actions.html",
         })
     # Use the same access rules as the course page, then sort sections for the list.
@@ -32,7 +32,7 @@ def home(request):
             "offerings": offerings, "courses": courses, "page_heading": "Course dashboard",
             "greeting": f"Welcome, {request.user.first_name or request.user.username}!",
             "section_heading": "Your course sections", "course_action": "Open section",
-            "dashboard_css": static("original/css/instructor/dashboard.css"),
+            "dashboard_css": static("lms/css/instructor/dashboard.css"),
         })
     courses = [
         {"Title": item.course.title, "section": item.section, "url": reverse("course", args=[item.pk])}
@@ -42,7 +42,7 @@ def home(request):
         "offerings": offerings,
         "courses": courses,
         "student_name": request.user.first_name or request.user.username,
-        "dashboard_css": static("original/css/student/dashboard.css"),
+        "dashboard_css": static("lms/css/student/dashboard.css"),
         "empty_courses": "No courses are assigned to your account yet. If you expected to see one, contact Registry.",
     })
 
@@ -59,7 +59,7 @@ def course(request, pk):
         "modules": course_modules(offering, access, manager or Membership.EXAMINER in access),
         "empty_modules_message": "No materials or assignments are available to you yet.",
         "show_modules": teacher or learner or manager or Membership.EXAMINER in access,
-        "course_css": static("original/css/student/course.css"),
+        "course_css": static("lms/css/student/course.css"),
         "dashboard_url": reverse("home"),
         "offering": offering, "teacher": teacher, "show_roster": teacher or manager,
         "enrolled": offering.membership_set.filter(role=Membership.STUDENT, status=Membership.ACTIVE).count(),
@@ -173,7 +173,7 @@ def roster(request, pk):
             {"FName": m.account.first_name, "LName": m.account.last_name, "identifier": m.account.username}
             for m in students
         ],
-        "roster_css": static("original/css/instructor/modules.css"),
+        "roster_css": static("lms/css/instructor/modules.css"),
         "back_url": reverse("course", args=[offering.pk]), "back_label": "Back to course",
         "section": offering.section,
         "manage_access_url": reverse("registry_membership") if manages(request.user, offering) else "",

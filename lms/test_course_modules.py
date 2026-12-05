@@ -1,16 +1,13 @@
-import json
 from io import StringIO
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
-from django.core.management import call_command, CommandError
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from .models import (
     Account, Assignment, Content, Course, CourseModule, Department,
-    ImportedEnrolment, Membership, Offering,
+    Membership, Offering,
 )
 
 
@@ -23,12 +20,8 @@ class ModuleJourneyTests(TestCase):
         cls.other = Offering.objects.create(course=course, section="B")
         cls.learner = Account.objects.create_user("learner", department=dept)
         cls.teacher = Account.objects.create_user("teacher", department=dept)
-        grant = Membership.objects.create(account=cls.learner, offering=cls.section, role="student")
+        Membership.objects.create(account=cls.learner, offering=cls.section, role="student")
         Membership.objects.create(account=cls.teacher, offering=cls.section, role="teacher")
-        ImportedEnrolment.objects.create(
-            source_enrolment_id=1, source_student_id=7, source_course_id=5,
-            enrolled_on="2025-09-01", membership=grant,
-        )
 
     def sign_in(self, account, staff=False):
         self.client.force_login(account, backend="django.contrib.auth.backends.ModelBackend")
@@ -38,42 +31,40 @@ class ModuleJourneyTests(TestCase):
             session["otp_device_id"] = device.persistent_id
             session.save()
 
-    def test_original_module_is_imported_once_and_reviewed_by_teacher(self):
-        folder = self.enterContext(TemporaryDirectory())
-        path = Path(folder) / "module.json"
-        link = {"Title": "Reference", "ContentType": "Link", "FilePath": "http://example.org/"}
-        source = {
-            "ModuleID": 1, "CourseID": 5, "Title": "Relational models", "Description": "",
-            "lessons": [{"Title": "Keys", "ContentType": "Reading", "FilePath": "One key per row."}, link],
-        }
-        def copy(offering):
-            path.write_text(json.dumps(source))
-            call_command("import_module", path, offering=offering.pk, stdout=StringIO())
-
-        with self.assertRaises(CommandError):
-            copy(self.section)
-        self.assertFalse(CourseModule.objects.exists())
-        link["FilePath"] = "https://example.org/reference"
-        with self.assertRaises(CommandError):
-            copy(self.other)
-        copy(self.section)
+    def test_module_draft_content_is_reviewed_by_teacher_before_learner_sees_it(self):
+        module = CourseModule.objects.create(
+            offering=self.section, source_id=1, title="Relational models"
+        )
+        lesson = Content.objects.create(
+            offering=self.section,
+            module=module,
+            kind="material",
+            title="Keys",
+            body="One key per row.",
+            published=False,
+        )
+        Content.objects.create(
+            offering=self.section,
+            module=module,
+            kind="material",
+            title="Reference",
+            external_url="https://example.org/reference",
+            published=False,
+        )
         self.sign_in(self.learner)
         url = reverse("course", args=[self.section.pk])
         self.assertNotContains(self.client.get(url), "Relational models")
         self.sign_in(self.teacher, staff=True)
-        lesson = Content.objects.get(title="Keys")
         response = self.client.post(reverse("content_edit", args=[lesson.pk]), {
             "module": lesson.module_id, "kind": "material", "title": "Reviewed keys",
             "body": lesson.body, "published": "on",
         })
         self.assertRedirects(response, url)
-        copy(self.section)
-        self.assertEqual(Content.objects.count(), 2)
         self.sign_in(self.learner)
         page = self.client.get(url)
         self.assertTemplateUsed(page, "student/module_card.html")
         self.assertContains(page, "Reviewed keys")
-        self.assertNotContains(page, link["FilePath"])
+        self.assertNotContains(page, "https://example.org/reference")
 
     def test_teacher_cannot_attach_another_sections_module(self):
         other_module = CourseModule.objects.create(offering=self.other, source_id=1, title="Other")

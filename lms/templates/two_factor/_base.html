@@ -1,1 +1,6 @@
-{% extends "lms/base.html" %}
+{% extends "layouts/site.html" %}
+{% block content %}
+    <div class="page-container">
+        {% block two_factor_content %}{% endblock %}
+    </div>
+{% endblock %}

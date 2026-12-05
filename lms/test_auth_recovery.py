@@ -29,37 +29,23 @@ class AuthAndRecoveryTests(TestCase):
             account=cls.teacher, offering=cls.section, role=Membership.TEACHER
         )
 
-    def _import_student(self):
-        folder = self.enterContext(TemporaryDirectory())
-        export = Path(folder) / "enrolment.json"
-        export.write_text(
-            json.dumps(
-                {
-                    "student_id": 1,
-                    "first_name": "Ada",
-                    "last_name": "Brooks",
-                    "email": "ada.pilot@example.test",
-                    "course_id": 1,
-                    "title": "Database Design",
-                    "description": "Relational modelling",
-                    "enrolment_id": 1,
-                    "enrolled_on": "2025-09-01",
-                    "role": "Student",
-                    "status": "Enrolled",
-                }
-            )
+    def _create_pending_student(self):
+        student = Account(
+            username="student-1",
+            first_name="Ada",
+            last_name="Brooks",
+            email="ada.pilot@example.test",
+            department=self.dept,
         )
-        call_command(
-            "import_enrolment",
-            export,
-            department="Pilot department",
-            section="Pilot section",
-            stdout=StringIO(),
+        student.set_unusable_password()
+        student.save()
+        Membership.objects.create(
+            account=student, offering=self.section, role=Membership.STUDENT
         )
-        return Account.objects.get(username="student-1")
+        return student
 
     def test_b1_imported_account_activation_argon2_policy_and_axes_lockout(self):
-        student = self._import_student()
+        student = self._create_pending_student()
         self.assertFalse(student.has_usable_password())
 
         output = StringIO()

@@ -7,10 +7,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from ..events import record
-from ..files import discard, store_pdf, verified_pdf
+from ..files import discard, download_filename, store_pdf, verified_pdf
 from ..forms import GradeForm, UploadForm
 from ..models import Assignment, Content, Grade, Membership, Submission
-from ..policy import manages, roles
+from ..policy import can_approve_grades, manages, roles
 
 
 def assessment_access(user, assignment):
@@ -89,6 +89,7 @@ def assignment(request, pk):
             "work": work,
             "form": form if can_submit else None,
             "teacher": Membership.TEACHER in access,
+            "approver": can_approve_grades(request.user, item.offering),
         },
     )
 
@@ -105,27 +106,76 @@ def mark(request, pk):
     ):
         raise Http404
     grade = Grade.objects.filter(submission=sub).first()
+    if grade and grade.is_locked and request.method == "POST":
+        # Locked/published grades can no longer be modified by faculty (M03-03).
+        return render(
+            request,
+            "lms/form.html",
+            {
+                "title": f"Grade locked for {sub.student}",
+                "form": GradeForm(instance=grade, initial={"version": sub.document_id}),
+                "locked_notice": "This grade is approved and locked.",
+            },
+            status=409,
+        )
     form = GradeForm(
         request.POST if request.method == "POST" else None,
         instance=grade,
-        initial={"version": sub.document_id},
+        initial={"version": sub.document_id, "grade_version": grade.version if grade else 0},
     )
     if form.is_valid():
+        expected_gv = form.cleaned_data.get("grade_version")
         if form.cleaned_data["version"] != sub.document_id:
             form.add_error(
                 None, "The student replaced this submission. Reopen it before marking."
+            )
+        elif grade and expected_gv is not None and expected_gv != grade.version:
+            form.add_error(
+                None, "Another reviewer updated this grade. Reopen before saving."
             )
         elif form.cleaned_data["mark"] > sub.assignment.maximum:
             form.add_error("mark", "The mark exceeds the assignment maximum.")
         else:
             grade = form.save(commit=False)
             grade.submission, grade.marker = sub, request.user
+            if grade.pk:
+                grade.version += 1
+            grade.status = Grade.PUBLISHED if grade.published else Grade.DRAFT
             grade.save()
-            record(request.user, "grade.saved", grade)
+            record(request.user, "grade.saved", grade, request=request)
             return redirect("assignment", pk=sub.assignment_id)
     return render(
         request, "lms/form.html", {"title": f"Mark work by {sub.student}", "form": form}
     )
+
+
+@login_required
+@transaction.atomic
+def approve_grade(request, pk):
+    """Allow a department ROLE_APPROVER to lock or publish a submitted grade (M03-03)."""
+    grade = get_object_or_404(
+        Grade.objects.select_for_update().select_related("submission__assignment__offering"),
+        pk=pk,
+    )
+    offering = grade.submission.assignment.offering
+    if not can_approve_grades(request.user, offering) or grade.submission.student_id == request.user.pk:
+        raise Http404
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        if action == "approve_lock" and grade.status == Grade.SUBMITTED:
+            grade.status = Grade.APPROVED_LOCKED
+            grade.approved_by = request.user
+            grade.approved_at = timezone.now()
+            grade.version += 1
+            grade.save()
+            record(request.user, "grade.approve_lock", grade, request=request)
+        elif action == "publish" and grade.status == Grade.APPROVED_LOCKED:
+            grade.status = Grade.PUBLISHED
+            grade.published = True
+            grade.version += 1
+            grade.save()
+            record(request.user, "grade.publish", grade, request=request)
+    return redirect("assignment", pk=grade.submission.assignment_id)
 
 
 @login_required
@@ -147,11 +197,11 @@ def download(request, pk, kind):
     try:
         stream = verified_pdf(doc)
     except (FileNotFoundError, ValidationError) as exc:
-        record(request.user, "document.verification_failed", doc)
+        record(request.user, "document.verification_failed", doc, request=request, outcome="DENIED")
         raise Http404 from exc
     return FileResponse(
         stream,
         as_attachment=True,
-        filename="document.pdf",
-        content_type="application/pdf",
+        filename=download_filename(doc),
+        content_type=doc.file_type or "application/pdf",
     )

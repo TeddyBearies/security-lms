@@ -120,9 +120,15 @@ def staff(request):
     if form.is_valid():
         data = form.cleaned_data
         target = data["account"]
-        setattr(target, data["privilege"], data["action"] == "grant")
+        granted = data["action"] == "grant"
+        setattr(target, data["privilege"], granted)
         target.save(update_fields=[data["privilege"]])
-        record(request.user, f"{data['privilege']}.{data['action']}", target)
+        if not granted:
+            # Deactivating an account or revoking privileges immediately kills active sessions & JWTs.
+            from ..jwt_auth import revoke_user_sessions_and_tokens
+
+            revoke_user_sessions_and_tokens(target)
+        record(request.user, f"{data['privilege']}.{data['action']}", target, request=request)
         return redirect("registry")
     return render(
         request, "lms/form.html", {"form": form, "title": "Manage staff access"}
@@ -131,8 +137,40 @@ def staff(request):
 
 @login_required
 def audit(request):
+    """CISO Security & Health Dashboard with structured JSON log export (M10-01, M10-02)."""
     if not (request.user.administrator or request.user.audit_reader):
         raise PermissionDenied
+
+    events = list(Audit.objects.order_by("-pk")[:200])
+    if request.GET.get("format") == "json":
+        from django.http import JsonResponse
+
+        return JsonResponse(
+            {"events": [e.as_structured_dict() for e in events]},
+            json_dumps_params={"indent": 2},
+        )
+
+    from django.contrib.sessions.models import Session
+    from ..models import BackupStatus, RefreshTokenFamily
+
+    since_24h = timezone.now() - timezone.timedelta(hours=24)
+    metrics = {
+        "failed_logins_24h": Audit.objects.filter(
+            event__in=["login.denied", "login.mfa_denied", "login.rate_limited"],
+            created__gte=since_24h,
+        ).count(),
+        "rbac_denials_24h": Audit.objects.filter(
+            event="access.denied", created__gte=since_24h
+        ).count(),
+        "token_replay_alerts_24h": Audit.objects.filter(
+            event="token.replay_detected", created__gte=since_24h
+        ).count(),
+        "active_sessions": Session.objects.filter(expire_date__gte=timezone.now()).count(),
+        "active_token_families": RefreshTokenFamily.objects.filter(
+            revoked=False, expires_at__gte=timezone.now()
+        ).count(),
+        "latest_backup": BackupStatus.objects.order_by("-checked_at").first(),
+    }
     return render(
-        request, "lms/audit.html", {"events": Audit.objects.order_by("-pk")[:200]}
+        request, "lms/audit.html", {"events": events, "metrics": metrics}
     )

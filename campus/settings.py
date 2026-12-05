@@ -6,6 +6,7 @@ LOCAL = os.getenv("CAMPUS_LOCAL") == "1"
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = False
 ALLOWED_HOSTS = os.getenv("CAMPUS_HOSTS", "localhost,127.0.0.1").split(",")
+
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -19,6 +20,7 @@ INSTALLED_APPS = [
     "axes",
     "lms",
 ]
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -31,11 +33,13 @@ MIDDLEWARE = [
     "axes.middleware.AxesMiddleware",
     "lms.middleware.AccessPolicy",
 ]
+
 ROOT_URLCONF = "campus.urls"
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "lms" / "templates", BASE_DIR / "skillsphere" / "templates"],
+        "DIRS": [BASE_DIR / "lms" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -47,7 +51,9 @@ TEMPLATES = [
         },
     }
 ]
+
 WSGI_APPLICATION = "campus.wsgi.application"
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -64,18 +70,27 @@ if LOCAL and os.getenv("CAMPUS_SQLITE") == "1":
             "NAME": BASE_DIR / "campus.sqlite3",
         }
     }
+
 AUTH_USER_MODEL = "lms.Account"
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
+
+# Brute-force lockout: 5 failed attempts in 15 minutes
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 0.25
 AXES_LOCKOUT_PARAMETERS = ["username", ["ip_address", "username"]]
+
+# Tuned Argon2id first (time_cost=3, memory_cost=64MiB, parallelism=4)
 PASSWORD_HASHERS = [
+    "lms.security.TunedArgon2PasswordHasher",
     "django.contrib.auth.hashers.Argon2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
+
+# Password strength + HIBP k-anonymity breached-password validator
+HIBP_CHECK_ENABLED = os.getenv("CAMPUS_HIBP", "0" if LOCAL else "1") == "1"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation." + name}
     for name in [
@@ -90,25 +105,56 @@ AUTH_PASSWORD_VALIDATORS.append(
         "OPTIONS": {"min_length": 12},
     }
 )
+AUTH_PASSWORD_VALIDATORS.append({"NAME": "lms.security.HIBPPasswordValidator"})
+
 LOGIN_URL = "two_factor:login"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
+
+# Transport, cookies and anti-hijacking headers (M05-04, M06-02)
 SECURE_SSL_REDIRECT = not LOCAL
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not LOCAL
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Strict"
+CSRF_COOKIE_SAMESITE = "Strict"
+SESSION_COOKIE_PATH = "/"
+CSRF_COOKIE_PATH = "/"
+if not LOCAL:
+    SESSION_COOKIE_NAME = "__Host-sessionid"
+    CSRF_COOKIE_NAME = "__Host-csrftoken"
+
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_HSTS_SECONDS = 0 if LOCAL else 31536000
-SESSION_COOKIE_AGE = 1800
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not LOCAL
+SECURE_HSTS_PRELOAD = not LOCAL
+SECURE_REFERRER_POLICY = "no-referrer"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# 15-minute sliding inactivity timeout + 8-hour absolute cap (M06-06)
+SESSION_COOKIE_AGE = 900
+SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_ABSOLUTE_TIMEOUT = 8 * 60 * 60
 PASSWORD_RESET_TIMEOUT = 900
+
+# Short-lived asymmetric JWT settings (M06-03, M06-04)
+JWT_ISSUER = os.getenv("LMS_JWT_ISSUER", "https://lms.simpsons.edu")
+JWT_AUDIENCE = os.getenv("LMS_JWT_AUDIENCE", "simpsons-lms-api")
+JWT_ACCESS_TTL_SECONDS = int(os.getenv("LMS_JWT_ACCESS_TTL", "600"))  # 10 minutes
+JWT_REFRESH_TTL_SECONDS = int(os.getenv("LMS_JWT_REFRESH_TTL", str(8 * 60 * 60)))  # 8 hours
+JWT_REFRESH_IDLE_SECONDS = 900  # 15 minutes sliding idle timeout
+JWT_REFRESH_COOKIE_NAME = "refresh_token" if LOCAL else "__Host-refresh_token"
+TRUST_PROXY_HEADERS = not LOCAL
+
 USE_TZ = True
 TIME_ZONE = "Africa/Cairo"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
 STATIC_URL = "/static/"
-STATICFILES_DIRS = [("original", BASE_DIR / "skillsphere" / "static")]
 STATIC_ROOT = BASE_DIR / ".static"
 PRIVATE_ROOT = Path(os.getenv("CAMPUS_PRIVATE", BASE_DIR / ".private"))
 FILE_UPLOAD_PERMISSIONS = 0o600
-DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
 FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.TemporaryFileUploadHandler"]
 
 CLAMDSCAN = os.getenv("CAMPUS_CLAMDSCAN", "/usr/bin/clamdscan")

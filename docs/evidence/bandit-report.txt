@@ -1,0 +1,88 @@
+Run started:2026-12-05 11:23:41.415418+00:00
+
+Test results:
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: lms/files.py:5:0
+4	import os
+5	import subprocess
+6	import zipfile
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: lms/files.py:92:17
+91	    try:
+92	        result = subprocess.run(
+93	            [settings.CLAMDSCAN, "--no-summary", "-"],
+94	            input=data,
+95	            capture_output=True,
+96	            timeout=30,
+97	            check=False,
+98	        )
+99	    except (OSError, subprocess.TimeoutExpired) as exc:
+
+--------------------------------------------------
+>> Issue: [B110:try_except_pass] Try, Except, Pass detected.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html
+   Location: lms/security.py:87:8
+86	                return decoded
+87	        except Exception:
+88	            pass
+89	        return hashlib.sha256(raw.encode("utf-8")).digest()
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Bearer'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/views/api.py:170:12
+169	            "access_token": access_jwt,
+170	            "token_type": "Bearer",
+171	            "expires_in": settings.JWT_ACCESS_TTL_SECONDS,
+172	            "role": user.effective_role,
+173	        }
+174	    )
+175	    set_refresh_cookie(response, raw_refresh)
+176	    return response
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Bearer'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/views/api.py:200:12
+199	            "access_token": access_jwt,
+200	            "token_type": "Bearer",
+201	            "expires_in": settings.JWT_ACCESS_TTL_SECONDS,
+202	            "role": account.effective_role,
+203	        }
+204	    )
+205	    set_refresh_cookie(response, new_raw_refresh)
+206	    return response
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 3916
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 3
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 5
+		Medium: 0
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 2
+		High: 3
+Files skipped (0):

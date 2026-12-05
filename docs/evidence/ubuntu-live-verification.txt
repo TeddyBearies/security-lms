@@ -1,0 +1,38 @@
+=== MANAGE.PY CHECK --DEPLOY (UBUNTU PROD) ===
+System check identified no issues (0 silenced).
+=== UBUNTU PG16 TEST SUITE ===
+Found 55 test(s).
+System check identified no issues (0 silenced).
+=== SERVICE STATUS ===
+active
+active
+active
+active
+active
+=== LIVE HTTPS HEADERS ===
+HTTP/1.1 200 OK
+Date: Sat, 05 Dec 2026 11:29:06 GMT
+Server: Apache
+Content-Type: text/html; charset=utf-8
+Expires: Sat, 05 Dec 2026 11:29:06 GMT
+Cache-Control: max-age=0, no-cache, no-store, must-revalidate, private
+Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+X-Frame-Options: DENY
+Content-Length: 1816
+Vary: Cookie
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+Cross-Origin-Opener-Policy: same-origin
+
+=== MODSECURITY SQLI BLOCK ===
+SQLi HTTP 403
+=== MODSECURITY XSS BLOCK ===
+XSS HTTP 403
+=== NMAP OPEN PORTS ===
+PORT     STATE SERVICE
+22/tcp   open  ssh
+443/tcp  open  https
+8100/tcp open  xprint-server
+=== CLAMAV EICAR CHECK ===
+stream: Eicar-Test-Signature FOUND

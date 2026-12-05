@@ -1,0 +1,84 @@
+{
+  "info": {
+    "name": "Simpsons University Secure LMS (SRS-KH6000CMD-ENT-v3.0)",
+    "description": "End-to-end functional and negative security tests for the hardened LMS REST API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Student Login (RS256 JWT + HttpOnly Refresh Cookie)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\":\"stu2400144\",\"password\":\"Simpsons-Demo-Pass-2026!\"}"
+        }
+      }
+    },
+    {
+      "name": "2. Negative Test - Unknown JSON Field Rejected (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\":\"stu2400144\",\"password\":\"Simpsons-Demo-Pass-2026!\",\"role\":\"ROLE_ADMIN\"}"
+        }
+      }
+    },
+    {
+      "name": "3. Scoped Courses List (Bearer RS256)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/courses"
+      }
+    },
+    {
+      "name": "4. Rotate Refresh Cookie",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/refresh"
+      }
+    },
+    {
+      "name": "5. Export Ed25519-Signed Transcript",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/transcript/export"
+      }
+    },
+    {
+      "name": "6. GDPR Personal Data Export",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/privacy/export"
+      }
+    },
+    {
+      "name": "7. Negative Test - Student Blocked from CISO Metrics (403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/ciso/metrics"
+      }
+    },
+    {
+      "name": "8. Logout (Immediate jti + Refresh Family Revocation)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/auth/logout"
+      }
+    }
+  ]
+}

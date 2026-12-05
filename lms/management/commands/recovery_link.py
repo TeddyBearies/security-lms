@@ -13,6 +13,7 @@ from django.utils.http import urlsafe_base64_encode
 from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from lms.jwt_auth import revoke_user_sessions_and_tokens
 from lms.models import Account, Audit
 
 
@@ -65,13 +66,22 @@ class Command(BaseCommand):
             user.save(update_fields=["password"])
             TOTPDevice.objects.filter(user=user).delete()
             StaticDevice.objects.filter(user=user).delete()
+            # Revoke every active browser session and JWT refresh family right away
+            # so a stolen phone or active laptop session stops working immediately.
+            revoke_user_sessions_and_tokens(user)
             Audit.objects.create(
                 actor=operator,
+                role="OPERATOR",
                 event="recovery.factors_revoked",
                 record=f"account/{user.pk}",
+                outcome="SUCCESS",
             )
         Audit.objects.create(
-            actor=operator, event="recovery.issued", record=f"account/{user.pk}"
+            actor=operator,
+            role="OPERATOR",
+            event="recovery.issued",
+            record=f"account/{user.pk}",
+            outcome="SUCCESS",
         )
         path = reverse(
             "recovery",

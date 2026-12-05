@@ -6,3 +6,6 @@ __pycache__/
 .private/
 .static/
 .DS_Store
+.ruff_cache/
+*.pem
+*.key

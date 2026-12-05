@@ -1,0 +1,23 @@
+{% extends "layouts/site.html" %}
+{% block title %}Verify Signed Academic Transcript{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <h1>Verify Official Academic Transcript</h1>
+        <p>Paste the JSON contents of a Simpsons University Ed25519-signed transcript below to verify its cryptographic authenticity and integrity.</p>
+
+        <form method="post" action="{% url 'transcript_verify' %}">
+            {% csrf_token %}
+            <label for="transcript_json">Signed transcript JSON</label><br>
+            <textarea id="transcript_json" name="transcript_json" rows="12" cols="72" required></textarea><br>
+            <button type="submit">Verify signature</button>
+        </form>
+
+        {% if result %}
+            {% if result.valid %}
+                <p><strong>VALID SIGNATURE</strong> — Issued for {{ result.student_code }} on {{ result.issued_at }}.</p>
+            {% else %}
+                <p><strong>VERIFICATION FAILED</strong> — {{ result.error|default:"Signature or verification record does not match." }}</p>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

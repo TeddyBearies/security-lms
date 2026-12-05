@@ -1,6 +1,0 @@
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        {% set alert_class = 'alert-' + category if category in ['success', 'danger', 'warning', 'info'] else 'alert-secondary' %}
-        <div class="alert {{ alert_class }}" role="alert">{{ message }}</div>
-    {% endfor %}
-{% endwith %}
