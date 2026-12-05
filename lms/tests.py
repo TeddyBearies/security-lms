@@ -729,6 +729,56 @@ class CampusAccessTests(TestCase):
             fetch_redirect_response=False,
         )
 
+    def test_student_sign_in_returns_to_the_requested_course(self):
+        self.client = Client(enforce_csrf_checks=True)
+        course = reverse("course", args=[self.section.pk])
+        login = self.client.get(course).url
+        page = self.client.get(login)
+        self.assertContains(page, "Your username is your university code.")
+        password = "Student password for this test"
+        self.learner.set_password(password)
+        self.learner.save()
+        fields = {
+            "login_view-current_step": "auth",
+            "auth-username": self.learner.username,
+            "auth-password": password,
+        }
+        self.assertEqual(self.client.post(login, fields).status_code, 403)
+        fields["csrfmiddlewaretoken"] = self.client.cookies["csrftoken"].value
+        invalid = self.client.post(login, {**fields, "auth-password": "mistyped"})
+        error = invalid.context["wizard"]["form"].non_field_errors()[0]
+        self.assertContains(invalid, error)
+        self.assertRedirects(self.client.post(login, fields), course)
+
+    def test_sign_in_offers_a_saved_backup_code(self):
+        password = "Teacher password for this test"
+        self.teacher.set_password(password)
+        self.teacher.save()
+        TOTPDevice.objects.create(user=self.teacher, name="default")
+        backup = StaticDevice.objects.create(user=self.teacher, name="backup codes")
+        code = backup.token_set.create(token="samplecode")
+        url = reverse("two_factor:login")
+        self.client.get(url)
+        challenge = self.client.post(
+            url,
+            {
+                "login_view-current_step": "auth",
+                "auth-username": self.teacher.username,
+                "auth-password": password,
+            },
+        )
+        self.assertContains(challenge, "Use a backup code")
+        page = self.client.post(
+            url, {"login_view-current_step": "token", "wizard_goto_step": "backup"}
+        )
+        self.assertContains(page, 'name="backup-otp_token"')
+        self.assertNotIn("_auth_user_id", self.client.session)
+        success = self.client.post(
+            url, {"login_view-current_step": "backup", "backup-otp_token": code.token}
+        )
+        self.assertRedirects(success, reverse("home"))
+        self.assertFalse(backup.token_set.exists())
+
     def test_teacher_sign_in_requires_correct_authenticator_code(self):
         from django_otp.oath import totp
 
@@ -747,6 +797,7 @@ class CampusAccessTests(TestCase):
             },
         )
         self.assertContains(challenge, "token-otp_token")
+        self.assertContains(challenge, "Check your authenticator")
         self.assertNotIn("_auth_user_id", self.client.session)
         code = str(totp(device.bin_key)).zfill(6)
         success = self.client.post(

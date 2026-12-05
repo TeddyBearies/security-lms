@@ -1,0 +1,47 @@
+{% extends "lms/base.html" %}
+{% load static two_factor_tags %}
+
+{% block title %}Sign in · CampusShield{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{% static 'lms/sign-in.css' %}">
+    {{ wizard.form.media }}
+{% endblock %}
+
+{% block content %}
+    <section class="sign-in" aria-labelledby="sign-in-title">
+        {% if wizard.steps.current == "auth" %}
+            <h1 id="sign-in-title">Sign in</h1>
+            <p>Your username is your university code.</p>
+        {% elif wizard.steps.current == "token" %}
+            <h1 id="sign-in-title">Check your authenticator</h1>
+            <p>{{ device|as_verbose_action }}</p>
+        {% else %}
+            <h1 id="sign-in-title">Use a backup code</h1>
+            <p>Enter one of the unused codes you saved when you set up your authenticator.</p>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            {# Django needs this hidden field to know which sign-in step you're on. #}
+            {{ wizard.management_form }}
+            {{ wizard.form.as_div }}
+            <button type="submit" class="primary">
+                {% if wizard.steps.current == "auth" %}Sign in{% else %}Verify code{% endif %}
+            </button>
+
+            {% for other in other_devices %}
+                <button type="submit" name="challenge_device" value="{{ other.persistent_id }}" formnovalidate>{{ other|as_action }}</button>
+            {% endfor %}
+            {% if backup_tokens %}
+                <button type="submit" name="wizard_goto_step" value="backup" formnovalidate>Use a backup code</button>
+            {% endif %}
+            {% if wizard.steps.prev %}
+                <button type="submit" name="wizard_goto_step" value="{{ wizard.steps.prev }}" formnovalidate>Back</button>
+            {% endif %}
+        </form>
+        <div class="sign-in-links">
+            <a href="{% url 'help' %}">Need help signing in?</a>
+            {% if cancel_url %}<a href="{{ cancel_url }}">Cancel</a>{% endif %}
+        </div>
+    </section>
+{% endblock %}
