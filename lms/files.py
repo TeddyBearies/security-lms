@@ -45,16 +45,21 @@ def store_pdf(user, upload, replacing=None):
     location = uuid4()
     root = settings.PRIVATE_ROOT
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (root / location.hex).open("xb") as target:
+    target_path = root / location.hex
+    with target_path.open("xb") as target:
         target.write(data)
-    return Document.objects.create(
-        owner=user,
-        location=location,
-        size=len(data),
-        sha256=hashlib.sha256(data).hexdigest(),
-        file_type="application/pdf",
-        scan_status=Document.CLEAN,
-    )
+    try:
+        return Document.objects.create(
+            owner=user,
+            location=location,
+            size=len(data),
+            sha256=hashlib.sha256(data).hexdigest(),
+            file_type="application/pdf",
+            scan_status=Document.CLEAN,
+        )
+    except Exception:
+        target_path.unlink(missing_ok=True)
+        raise
 
 
 def verified_pdf(document):

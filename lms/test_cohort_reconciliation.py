@@ -223,6 +223,7 @@ class CohortReconciliationTests(TestCase):
         c2_grant.ended_at = timezone.now()
         c2_grant.save()
         reading = Content.objects.get(title="Choosing a primary key")
+        reading.title = "Reviewed primary keys"
         reading.published = True
         reading.save()
 
@@ -234,6 +235,8 @@ class CohortReconciliationTests(TestCase):
         self.assertEqual(c2_grant.status, Membership.WITHDRAWN)
         reading.refresh_from_db()
         self.assertTrue(reading.published)
+        self.assertEqual(reading.title, "Reviewed primary keys")
+        self.assertFalse(Content.objects.filter(title="Choosing a primary key").exists())
 
         # Full enrolment-to-feedback journey on C-1 (Database Design).
         c1_offering = Offering.objects.get(course__code="C-1")

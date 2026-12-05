@@ -213,6 +213,7 @@ class Command(BaseCommand):
 
         # 6. Modules
         module_map = {}
+        new_modules = set()
         for row in bundle.get("modules", []):
             cid = row["CourseID"]
             mid = row["ModuleID"]
@@ -234,9 +235,10 @@ class Command(BaseCommand):
                 )
                 module.full_clean()
                 module.save()
+                new_modules.add(mid)
             module_map[mid] = module
 
-        # 7. Content (drafts only; replay preserves teacher publication edits)
+        # 7. Content (drafts only for newly imported modules; replay preserves teacher renames & publication edits)
         for row in bundle.get("contents", []):
             mid = row["ModuleID"]
             if mid not in module_map:
@@ -244,9 +246,9 @@ class Command(BaseCommand):
                     f"Content '{row.get('Title')}': unmatched ModuleID={mid}; skipped."
                 )
                 continue
-            module = module_map[mid]
-            if Content.objects.filter(module=module, title=row["Title"]).exists():
+            if mid not in new_modules:
                 continue
+            module = module_map[mid]
             kind = (row.get("ContentType") or "").strip().lower()
             value = (row.get("FilePath") or "").strip()
             if not value:

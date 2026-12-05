@@ -145,6 +145,36 @@ class AuthAndRecoveryTests(TestCase):
             Audit.objects.filter(actor=student.username, event="login.denied").exists()
         )
 
+        # Verified in-person recovery clears active Axes lockout so the recovered account can sign in.
+        out2 = StringIO()
+        with (
+            patch(
+                "lms.management.commands.recovery_link.authenticated_operator",
+                return_value="registry.op",
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            call_command("recovery_link", student.username, stdout=out2)
+        reset_form_url = self.client.get(out2.getvalue().strip()).url
+        recovered_pw = "CampusShield-PostLockout-Recovery-2026!"
+        self.assertRedirects(
+            self.client.post(
+                reset_form_url,
+                {"new_password1": recovered_pw, "new_password2": recovered_pw},
+            ),
+            login_url,
+        )
+        self.client.get(login_url)
+        unlocked = self.client.post(
+            login_url,
+            {
+                "login_view-current_step": "auth",
+                "auth-username": student.username,
+                "auth-password": recovered_pw,
+            },
+        )
+        self.assertRedirects(unlocked, reverse("home"))
+
     def test_b2_staff_first_device_enrolment_totp_rejection_and_single_use_backup(self):
         password = "CampusShield-Fictional-Teacher-2026!"
         self.teacher.set_password(password)

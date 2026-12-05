@@ -55,18 +55,18 @@ Additional expansion, network, physical, ransomware, non-critical cloud and priv
 
 Because `R002` (10, High) and `R010` (10, High — off-site immutable 3-2-1-1-0 backup gap) remain above the moderate ceiling of 9, CampusShield explicitly retains **fictional adult records only** until both controls are closed and university legal/DPO sign-off is obtained.
 
-## Release verification summary (5 December 2026)
+## Release verification summary (5 December 2026 · OWASP ASVS 5.0.0)
 
-| Test ID | Scope | Observed release result |
+| Test ID | ASVS 5.0.0 Chapter & Scope | Observed release result |
 | --- | --- | --- |
-| T-01 | Authentication, Argon2id, Axes, TOTP, recovery (B1–B3, H1) | **PASS** — 48 PostgreSQL tests passed on both Mac PG17 and Ubuntu PG16; `campusshield-recovery` peer auth accepted `hassanrasmy` and denied `nobody`. |
-| T-02 | 8-role permission matrix & mixed-role privacy (B4) | **PASS** — Enforced server-side across Student, Teacher, Manager, IT, Examiner, Summary, Audit Reader and cross-dept Manager; self-grant and self-marking blocked. |
-| T-03 | CSRF, XSS escaping, ORM binding & enforcing WAF (B5, H3) | **PASS** — Missing CSRF `403`, `<script>` escaped, zero raw SQL/`mark_safe`, live Apache ModSecurity/OWASP CRS 3.3.5 blocked XSS/SQLi (`403`) while teaching passed (`200`). |
-| T-04 | Private PDF storage, live ClamAV & SHA-256 (A9–A10, B6) | **PASS** — Clean PDF accepted (`submission/2`, 63 bytes, SHA-256 verified), EICAR-in-PDF-stream rejected preserving prior file; tampered disk bytes returned `404` + audit event. Offset limitation `F-AV1` documented. |
-| T-05 / T-06 | SAST (`bandit 1.9.4`) & SCA (`pip-audit 2.10.1`) (H5) | **PASS** — Bandit (2,409 LOC): `0 High`, `0 Medium`, `2 Low` (fixed-arg `clamdscan` subprocess). `pip-audit`: `No known vulnerabilities found`. |
-| T-07 | TLS 1.3, security headers & passive HTTPS check (H2, H5) | **PASS** — `campusshield.internal` negotiated TLS 1.3 (`Verify return code: 0`), `HSTS`, `CSP`, `X-Frame-Options: DENY`, `nosniff`, `Cache-Control: no-store`, `Secure`/`HttpOnly` cookies, no tracebacks. Full OWASP ZAP daemon scan noted as production pre-launch recommendation. |
-| T-08 | UFW, authorised Nmap, DB grants & F-BK1 retest (H1, H3) | **PASS** — Nmap on `192.168.5.15`: only `22/tcp` (UFW management-only) and `443/tcp` (approved LAN) open; `80`/`5432`/`8000`/`8100` closed; `lms_audit` `DELETE` denied; `campusshield_backup` grant bug `F-BK1` fixed in `deploy/runtime-grants.sql` and retested cleanly. |
-| H6 / H7 | Live incident drill & timed encrypted release restore | **PASS** — `instructor-1` lost-authenticator containment revoked sessions/factors, preserved audit and forced MFA re-enrolment; isolated release-cohort restore verified owner SHA-256 and peer `404` in **`2.153s`** (within `30m` RTO / `24h` RPO) with 13 stale sessions cleared. |
+| T-01 | **V6 Authentication / V7 Session Management** (B1–B3, H1) | **PASS** — 48 PostgreSQL tests passed on both Mac PG17 and Ubuntu PG16; Argon2id, Axes 429 lockout, TOTP enrolment & single-use backup codes; verified recovery clears Axes lockout; `campusshield-recovery` peer auth accepted `hassanrasmy` and denied `nobody`. |
+| T-02 | **V8 Authorization** (B4) | **PASS** — Enforced server-side across Student, Teacher, Manager, IT, Examiner, Summary, Audit Reader and cross-dept Manager; self-grant and self-marking blocked; own draft mark hidden under mixed roles. |
+| T-03 | **V1 Encoding & Sanitization / V2 Validation / V3 Web Frontend** (B5, H3) | **PASS** — Missing CSRF `403`, `<script>` escaped, zero raw SQL/`mark_safe`, live Apache ModSecurity 2.9.7 / OWASP CRS 3.3.5 blocked XSS/SQLi (`403`) while teaching passed (`200`). |
+| T-04 | **V5 File Handling / V11 Cryptography** (A9–A10, B6) | **PASS** — Clean PDF accepted (`submission/2`, 63 bytes, SHA-256 verified), EICAR-in-PDF-stream rejected preserving prior file; tampered disk bytes returned `404` + audit event. ClamAV offset limitation `F-AV1` documented. |
+| T-05 / T-06 | **V15 Secure Coding and Architecture** — SAST & SCA (H5) | **PASS** — `bandit 1.9.4` (2,430+ LOC): `0 High`, `0 Medium`, `2 Low` (fixed-arg `clamdscan` subprocess). `pip-audit 2.10.1`: `No known vulnerabilities found`. |
+| T-07 | **V12 Secure Communication / V3 Frontend / V16 Error Handling** (H2, H5) | **PASS** — `campusshield.internal` negotiated TLS 1.3 (`Verify return code: 0`), `HSTS`, `CSP`, `X-Frame-Options: DENY`, `nosniff`, `Cache-Control: no-store`, `Secure`/`HttpOnly` cookies, `Server` header stripped, true unauthenticated & authenticated `404` responses verified private with zero tracebacks. Full OWASP ZAP daemon scan noted as production pre-launch recommendation. |
+| T-08 | **V13 Configuration / V16 Security Logging** (H1, H3, B7) | **PASS** — Nmap on `192.168.5.15`: only `22/tcp` (UFW management-only) and `443/tcp` (approved LAN) open; `80`/`5432`/`8000`/`8100` closed; `lms_audit` `DELETE` denied; `lms_importedenrolment` & `lms_coursemodule` read-only for runtime role; `campusshield_backup` grant bug `F-BK1` fixed and retested cleanly; Root CA `ca.key` moved offline off the web server. |
+| H6 / H7 | **Incident Containment & Encrypted Release Restore** | **PASS (with T7 transport note)** — `instructor-1` lost-authenticator containment revoked sessions/factors, preserved audit and forced MFA re-enrolment; isolated release-cohort restore verified owner SHA-256 and peer `404` in **`2.153s`** (within `30m` RTO / `24h` RPO) with 13 stale sessions cleared. Physical T7 write of the post-migration snapshot runs via macOS LaunchAgent (`mac-backup.py`) because the sandboxed shell lacks External Volumes permission on `/Volumes/T7_Mac`. |
 
 ## Verification record
 

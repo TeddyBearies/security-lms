@@ -1,77 +1,69 @@
 # CampusShield LMS
 
-The active app is the existing CampusShield LMS. It runs locally on port 8766. [Run the original app](skillsphere/README.md)
+CampusShield is a security-hardened university Learning Management System (LMS) built for **KH6000CMD Security** by adapting the original SkillSphere LMS templates, module cards and stylesheets onto **Django 5.2.20**, **Gunicorn 27.0.1**, **PostgreSQL 16/17**, **Apache 2.4 / ModSecurity / OWASP CRS 3.3.5**, and **ClamAV 1.5.4**.
 
-## Migrating an original enrolment
+All records are **fictional adult accounts** (no real student personal data is stored while High residual risks `R002` and `R010` remain open). The original SkillSphere Flask/MySQL baseline is preserved untouched under [`skillsphere/`](skillsphere/README.md) as the migration source and rollback reference.
 
-The first adapted journey uses the original student sign-in form, dashboard and styles with Django and local PostgreSQL. A student signs in with their assigned code, then opens their section. The original Flask app still runs against MySQL.
+## Quick start for markers (local PostgreSQL or loopback SQLite)
 
-For the fictional pilot, export a student enrolment from the Flask app with its database configured. Save the file outside the repository with access limited to the operator. From the Django environment, select a disposable local PostgreSQL database, run its migrations, then import the file.
-
-```sh
-# In the original app directory and its Flask environment
-umask 077
-flask --app app export-enrolment 1 > "$EXPORT_FILE"
-
-# From the repository root in the Django environment
-python manage.py migrate
-python manage.py import_enrolment "$EXPORT_FILE" --department "Pilot department" --section "Pilot section"
-```
-
-Set `EXPORT_FILE` to a private file path before running the commands. The original record supplies the learner, course and enrolment day. The example department and section are provisional. The import assigns a code such as `student-1`, records the source IDs and leaves the password unset for activation through the existing recovery process. Running the import again preserves the existing membership and password.
-
-## Moving a course module
-
-In the same Flask environment, run `flask --app app export-module 1 > "$MODULE_FILE"` with a private file path and the same file permissions as the enrolment export. Import it from Django with `python manage.py import_module "$MODULE_FILE" --offering 1`, using the offering ID returned by the enrolment import. The importer checks that the section belongs to the original course.
-
-The original materials have no publication flag. The assigned Teacher reviews each reading or HTTPS link in the course page and selects **Published** when students should see it. Unsupported file types stop the import for review. Running the command again preserves teaching edits. Existing section-wide assignments and materials can still be opened without assigning them to a module.
-
-## Earlier Django rehearsal
-
-The original sign-in, module card, teaching dashboard, roster and account forms have been exercised on the PostgreSQL pilot. Submission, marking and the assessed Ubuntu release still need verification on the adapted app.
-
-CampusShield is a local university learning portal for fictional adult student records. Students read course materials and announcements, replace submissions until the deadline, and receive published marks. Teachers manage content, view their roster and mark assigned sections. Department managers handle registration and teaching assignments. IT administrators manage privileges. Examiners, summary readers and audit readers receive separate grants.
-
-The assessed live target is an Ubuntu server on the approved local network in Egypt with PostgreSQL on the same host. The [proposal alignment and release sequence](docs/proposal-alignment.md) records the remaining work and how off-campus instructor access affects the deployment.
-
-## Run a classroom demonstration
-
-Use Python 3.11 or later with Django 5.2. The deployment database is PostgreSQL. For a single-user demonstration on loopback, SQLite is also supported.
+Use Python 3.11 or later. The assessed deployment uses local PostgreSQL; for a quick single-user loopback review, SQLite is also supported (`CAMPUS_SQLITE=1`).
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-export CAMPUS_LOCAL=1 CAMPUS_SQLITE=1
+export CAMPUS_LOCAL=1
 export DJANGO_SECRET_KEY="$(python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())')"
+
+# Option A: PostgreSQL (set PGDATABASE, PGUSER, PGHOST as appropriate)
+# Option B: Single-user loopback SQLite preview
+export CAMPUS_SQLITE=1
+
 python manage.py migrate
+python manage.py test lms
 python manage.py demo_course
 python manage.py initialize_campus it.operator Computing --registry-user registry.operator
 python manage.py recovery_link student.ada
 python manage.py runserver --insecure 127.0.0.1:8000
 ```
 
-Append the printed activation path to `http://127.0.0.1:8000` and set a password. Keep the same shell environment while working. The local server option serves the stylesheet with debug disabled. For the teaching workflow, issue a separate link for `teacher.lee`, sign in and enrol an authenticator app. Use separate browser profiles for the two accounts. `student.noor` provides a second student and `examiner.sam` has read-only assessment access. On first setup, `--registry-user` prepares a separate account with no password or privileges. Activate `it.operator` and use **Manage staff access** to grant the verified Registry operator the Manager role. The Manager creates ordinary accounts and assigns students and teachers within their department. IT grants examiner, summary and audit access separately. The demo command seeds an empty database once.
+1. Append the printed `/recovery/<uid>/<token>/` path to `http://127.0.0.1:8000` to set an Argon2id password (minimum 12 characters).
+2. Sign in at `http://127.0.0.1:8000/account/login/` as `student.ada` and open the enrolled course.
+3. For staff workflows, issue a link for `teacher.lee` (`python manage.py recovery_link teacher.lee`) — signing in automatically requires first-device TOTP authenticator enrolment (`/account/two_factor/setup/`).
+4. PDF uploads require a running ClamAV daemon (`clamdscan`); uploads fail closed when scanning is unavailable. Automated tests in `lms/` simulate scanner outcomes cleanly while Ubuntu release verification (`docs/security.md`) records live ClamAV results.
 
-Issue recovery links from your named operating-system login after checking the person's identity in private. The Mac rehearsal uses a local administrator account. Ubuntu uses the `campusshield-recovery` group. The command records the login name from the operating system. For a verified lost authenticator, add `--lost-authenticator` to invalidate the previous password, sessions and registered factors. Hand the link directly to the account holder, who sets a new password and enrols a new authenticator before accessing staff pages.
+## Migrating and reconciling original SkillSphere records
 
-PDF uploads need a working ClamAV daemon and clamdscan. The app rejects an upload when scanning is unavailable. Configure `CAMPUS_CLAMDSCAN` to the absolute scanner path if it differs from Ubuntu's `/usr/bin/clamdscan`. Automated upload tests simulate scanner outcomes.
+Original SkillSphere MySQL data can be exported without password hashes and reconciled idempotently into PostgreSQL (single enrolment, single module, or full cohort):
 
-## Project layout
+```sh
+# Export from original SkillSphere MySQL without password hashes (private permissions)
+umask 077
+flask --app skillsphere/app export-cohort > "$COHORT_FILE"
+
+# Idempotent reconciliation into Django / PostgreSQL (preserves passwords, withdrawals and teacher edits)
+python manage.py migrate
+python manage.py import_skillsphere_cohort "$COHORT_FILE" --department "Computing" --section "Autumn 2025 / A"
+```
+
+Single-record commands `import_enrolment` and `import_module` remain available for incremental migration.
+
+## Key security controls implemented
 
 | Area | Implementation |
 | --- | --- |
-| Account login, recovery and MFA | Django authentication, django-two-factor-auth, `lms/views/accounts.py`, `lms/middleware.py` |
-| Course dashboard, roster and publishing | `lms/views/courses.py` |
-| Submissions, downloads and grading | `lms/views/assessments.py`, `lms/files.py` |
-| Account administration, course grants and audit review | `lms/views/registry.py` |
-| Course and department boundaries | `lms/policy.py` |
-| Data and page structure | `lms/models.py`, `lms/migrations/`, individual templates in `lms/templates/lms/` |
-| Deployment and recovery | `deploy/`, [Ubuntu deployment](docs/deployment.md) |
-| Academic rationale and verification | [Security evaluation](docs/security.md) |
+| Authentication, TOTP MFA & verified recovery | Argon2id, 12-char password policy, Axes 5-attempt lockout (429), mandatory staff TOTP enrolment (`lms/middleware.py`), 15-minute single-use recovery (`lms/views/accounts.py`, `lms/management/commands/recovery_link.py`) |
+| Least-privilege server-side authorization | Separated Student, Teacher, Department Manager, IT Administrator, Examiner, Summary Reader and Audit Reader boundaries (`lms/policy.py`, `lms/views/registry.py`, `lms/views/corrections.py`) |
+| Private coursework storage & integrity | `0700` private storage outside web root, 5 MiB file / 50 MiB owner quotas, `%PDF` validation, fail-closed `clamdscan` over stdin, SHA-256 verification on download (`lms/files.py`, `lms/views/assessments.py`) |
+| Database privilege separation & audit trail | Separated migration owner, runtime role and read-only backup role (`deploy/runtime-grants.sql`); `lms_audit` `INSERT`-only (`UPDATE`/`DELETE`/`TRUNCATE` denied); `lms/events.py` |
+| Ubuntu 24.04.5 LTS hardening & backups | Apache TLS 1.3 + ModSecurity/OWASP CRS (`deploy/apache.conf`), hardened systemd (`deploy/campusshield.service`), UFW, encrypted restic backup & host-side T7 pull (`deploy/backup.sh`, `deploy/mac-backup.py`) |
 
-Run `python manage.py test` from the configured shell. For PostgreSQL tests, unset `CAMPUS_SQLITE`, set `PGDATABASE`, `PGUSER`, `PGHOST` and optionally `PGPORT`, then use an isolated test role authorised to create a test database. Production separates schema ownership from web requests.
+## Documentation & coursework evidence
 
-## Adapting the existing CampusShield app
-
-The course pages, module cards, instructor dashboard and management forms in the active app remain the basis of the assessed LMS. Adapt each workflow in place and verify its records as it moves to the proposed Django and local PostgreSQL stack. [Page mapping and proposal decisions](docs/proposal-alignment.md#adapting-the-current-pages)
+- [Security evaluation & ASVS 5.0.0 verification record](docs/security.md)
+- [Milestone 1 proposal alignment](docs/proposal-alignment.md)
+- [Ubuntu deployment, backup & discussion-day runbook](docs/deployment.md)
+- [Security design rationale & agreed RPO/RTO](docs/security-design-and-rpo-rto.md)
+- [Privacy governance & legal analysis (Egypt Laws 151/2020 & 175/2018, Regs 816/2025, GDPR, FERPA)](docs/privacy-and-legal.md)
+- [Risk register & treatment workbook (R001–R012)](docs/CampusShield%20Risk%20Register.xlsx)
+- Architecture diagrams: [Actual installed PDF data flow](docs/diagrams/actual-pdf-data-flow.svg) · [Proposed university expansion network](docs/diagrams/proposed-expansion-network.svg)
