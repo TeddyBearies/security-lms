@@ -1,22 +1,18 @@
-"""Security building blocks organized by topic for easy walkthrough and maintenance.
+"""CampusShield security helpers organized by responsibility.
 
-- passwords.py   -> Tuned Argon2id hashing + HIBP k-anonymity breach checks
-- encryption.py  -> Column-level AES-256-GCM EncryptedTextField
-- fingerprint.py -> Safe client IP + browser/subnet device fingerprinting
-- transcripts.py -> Ed25519 transcript signing/verification + pure-Python PDF builder
-- tokens.py      -> RS256/EdDSA JWTs, refresh rotation, replay kill switch, revocation
-- rate_limit.py  -> Sliding-window exponential-backoff rate limiter
+- passwords: Tuned Argon2id hashing and opt-in HIBP k-anonymity screening
+- encryption: Column-level AES-256-GCM encryption for sensitive feedback
+- fingerprint: Client IP and browser/subnet drift hashing
+- rate_limit: Sliding-window rate limiting with exponential backoff (import directly)
+- sessions: Immediate server-side browser session revocation
+- pdf: Pure-Python PDF builder for personal data exports
 """
 
 from .encryption import EncryptedTextField, decrypt_value, encrypt_value
 from .fingerprint import client_ip, device_fingerprint
 from .passwords import HIBPPasswordValidator, TunedArgon2PasswordHasher
-from .transcripts import (
-    build_simple_pdf,
-    sign_transcript_bytes,
-    transcript_public_key_pem,
-    verify_transcript_signature,
-)
+from .pdf import build_simple_pdf
+from .sessions import revoke_user_sessions
 
 __all__ = [
     "EncryptedTextField",
@@ -27,7 +23,5 @@ __all__ = [
     "decrypt_value",
     "device_fingerprint",
     "encrypt_value",
-    "sign_transcript_bytes",
-    "transcript_public_key_pem",
-    "verify_transcript_signature",
+    "revoke_user_sessions",
 ]

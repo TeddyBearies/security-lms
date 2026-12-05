@@ -1,9 +1,9 @@
 {% extends "layouts/site.html" %}
-{% block title %}CISO Security &amp; Audit Dashboard{% endblock %}
+{% block title %}Security &amp; Audit Dashboard{% endblock %}
 {% block content %}
     <div class="page-container">
-        <h1>CISO Security &amp; Audit Dashboard</h1>
-        <p>Live security telemetry for the last 24 hours and structured append-only audit trail.
+        <h1>Security &amp; Audit Dashboard</h1>
+        <p>Live 24-hour security telemetry and append-only audit trail.
             <a href="{% url 'audit' %}?format=json">Export structured JSON</a>
         </p>
 
@@ -13,17 +13,15 @@
                 <tr>
                     <th>Failed logins (24h)</th>
                     <th>RBAC denials (24h)</th>
-                    <th>Token replay alerts (24h)</th>
+                    <th>Session drift alerts (24h)</th>
                     <th>Active browser sessions</th>
-                    <th>Active JWT families</th>
                     <th>Latest backup status</th>
                 </tr>
                 <tr>
                     <td>{{ metrics.failed_logins_24h }}</td>
                     <td>{{ metrics.rbac_denials_24h }}</td>
-                    <td>{{ metrics.token_replay_alerts_24h }}</td>
+                    <td>{{ metrics.session_drift_alerts_24h }}</td>
                     <td>{{ metrics.active_sessions }}</td>
-                    <td>{{ metrics.active_token_families }}</td>
                     <td>
                         {% if metrics.latest_backup %}
                             {{ metrics.latest_backup.status }} ({{ metrics.latest_backup.checked_at }})

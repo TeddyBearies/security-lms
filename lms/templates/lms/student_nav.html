@@ -1,10 +1,8 @@
 <li><a class="nav-link" href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>{% if user.is_authenticated %}Dashboard{% else %}Home{% endif %}</a></li>
 <li><a class="nav-link" href="{% url 'help' %}">Account help</a></li>
-<li><a class="nav-link" href="{% url 'transcript_verify' %}">Verify transcript</a></li>
 {% if user.is_authenticated %}
     <li><a class="nav-link" href="{% url 'profile' %}">My profile</a></li>
     <li><a class="nav-link" href="{% url 'privacy_portal' %}">Privacy &amp; data</a></li>
-    <li><a class="nav-link" href="{% url 'transcript_export' %}?format=pdf">Transcript</a></li>
     {% if user.department_manager or user.administrator %}
         <li><a class="nav-link" href="{% url 'registry' %}">Registry</a></li>
     {% endif %}

@@ -103,15 +103,6 @@ class Command(BaseCommand):
                 "administrator": True,
                 "audit_reader": True,
             },
-            {
-                "username": "svc-audit",
-                "first_name": "Audit",
-                "last_name": "Collector",
-                "email": "svc-audit@campusshield.internal",
-                "department": sec_dept,
-                "role": Account.SERVICE_ACCOUNT,
-                "audit_reader": True,
-            },
         ]
 
         created_users = {}
@@ -191,7 +182,7 @@ class Command(BaseCommand):
             ("Lab 1: Password Hashing", Grade.PUBLISHED, 94, True),
             ("Lab 2: TLS & Cookie Flags", Grade.APPROVED_LOCKED, 89, False),
             ("Lab 3: RBAC & Grade Workflow", Grade.SUBMITTED, 86, False),
-            ("Lab 4: JWT Replay Defence", Grade.DRAFT, 82, False),
+            ("Lab 4: Session Drift Defence", Grade.DRAFT, 82, False),
         ]
 
         sample_pdf = (
@@ -255,6 +246,6 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Seeded CampusShield fictional demo data (6 accounts, KH6000CMD offering, 4 grade workflow states)."
+                "Seeded CampusShield fictional demo data (5 accounts, KH6000CMD offering, 4 grade workflow states)."
             )
         )

@@ -5,6 +5,4 @@ django-two-factor-auth==1.18.1
 django-axes==9.1.0
 phonenumberslite==9.0.44
 gunicorn==27.0.1
-PyJWT[crypto]==2.15.1
 cryptography==51.0.1
-pydantic==2.14.4

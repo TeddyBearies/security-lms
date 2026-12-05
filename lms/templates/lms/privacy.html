@@ -11,13 +11,6 @@
             <a href="{% url 'privacy_export' %}?format=pdf">Download personal data (PDF)</a>
         </p>
 
-        <h2>Official Academic Transcript</h2>
-        <p>
-            <a href="{% url 'transcript_export' %}?format=csv">Export transcript (CSV)</a> ·
-            <a href="{% url 'transcript_export' %}?format=pdf">Export transcript (PDF)</a> ·
-            <a href="{% url 'transcript_export' %}?format=json">Export Ed25519-signed transcript (JSON)</a>
-        </p>
-
         <h2>Request Account Anonymisation (Right to Erasure)</h2>
         {% if person.anonymized_at %}
             <p>This account was anonymised on {{ person.anonymized_at }}.</p>
@@ -48,7 +41,7 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="execute_erasure">
                                 <input type="hidden" name="account_id" value="{{ req.pk }}">
-                                <button type="submit">Anonymise PII &amp; revoke sessions</button>
+                                <button type="submit">Anonymise account &amp; end sessions</button>
                             </form>
                         </td>
                     </tr>

@@ -11,16 +11,8 @@ from django.utils import timezone
 
 from ..events import record
 from ..forms import AccountForm, CourseForm, OfferingForm, ScopeForm, StaffForm
-from ..security.tokens import revoke_user_sessions_and_tokens
-from ..models import (
-    Account,
-    Audit,
-    BackupStatus,
-    Course,
-    Membership,
-    Offering,
-    RefreshTokenFamily,
-)
+from ..models import Account, Audit, BackupStatus, Course, Membership, Offering
+from ..security import revoke_user_sessions
 
 
 def registry_access(view):
@@ -135,8 +127,8 @@ def staff(request):
         setattr(target, data["privilege"], granted)
         target.save(update_fields=[data["privilege"]])
         if not granted:
-            # Deactivating an account or revoking privileges immediately kills active sessions & JWTs.
-            revoke_user_sessions_and_tokens(target)
+            # Deactivating an account or revoking privileges immediately ends active browser sessions.
+            revoke_user_sessions(target)
         record(request.user, f"{data['privilege']}.{data['action']}", target, request=request)
         return redirect("registry")
     return render(
@@ -146,7 +138,7 @@ def staff(request):
 
 @login_required
 def audit(request):
-    """CISO Security & Health Dashboard with structured JSON log export."""
+    """Security & Health Dashboard with structured JSON audit export."""
     if not (request.user.administrator or request.user.audit_reader):
         raise PermissionDenied
 
@@ -160,19 +152,16 @@ def audit(request):
     since_24h = timezone.now() - timezone.timedelta(hours=24)
     metrics = {
         "failed_logins_24h": Audit.objects.filter(
-            event__in=["login.denied", "login.mfa_denied", "login.rate_limited"],
+            event__in=["login.denied", "login.mfa_denied", "recovery.rate_limited"],
             created__gte=since_24h,
         ).count(),
         "rbac_denials_24h": Audit.objects.filter(
             event="access.denied", created__gte=since_24h
         ).count(),
-        "token_replay_alerts_24h": Audit.objects.filter(
-            event="token.replay_detected", created__gte=since_24h
+        "session_drift_alerts_24h": Audit.objects.filter(
+            event="session.device_drift", created__gte=since_24h
         ).count(),
         "active_sessions": Session.objects.filter(expire_date__gte=timezone.now()).count(),
-        "active_token_families": RefreshTokenFamily.objects.filter(
-            revoked=False, expires_at__gte=timezone.now()
-        ).count(),
         "latest_backup": BackupStatus.objects.order_by("-checked_at").first(),
     }
     return render(

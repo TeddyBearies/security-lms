@@ -3,6 +3,7 @@
 import time
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import logout
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
@@ -36,6 +37,10 @@ class AccessPolicy:
                     outcome="DENIED",
                 )
                 logout(request)
+                messages.warning(
+                    request,
+                    "Your session reached the 8-hour security limit and ended. Please sign in again.",
+                )
                 return redirect("two_factor:login")
 
             expected_fp = request.session.get("_device_fp")
@@ -51,6 +56,10 @@ class AccessPolicy:
                     outcome="DENIED",
                 )
                 logout(request)
+                messages.warning(
+                    request,
+                    "Your session ended because your browser or network changed. Please sign in again.",
+                )
                 return redirect("two_factor:login")
 
         response = self.get_response(request)

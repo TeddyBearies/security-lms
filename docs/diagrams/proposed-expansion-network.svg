@@ -13,10 +13,10 @@
 
   <rect width="1120" height="720" fill="#f8fafc"/>
   <rect x="20" y="16" width="1080" height="58" rx="10" fill="#0f172a"/>
-  <text x="42" y="42" fill="#f8fafc" font-size="19" font-weight="700">CampusShield Secure LMS — Proposed Phase 2 Hybrid Expansion &amp; 3-2-1 Backup Topology</text>
-  <text x="42" y="62" fill="#94a3b8" font-size="12.5">Egypt On-Premises Campus Core · Segmented VLANs · Optional Cloud Edge &amp; mTLS Gateway · Encrypted Samsung T7 + Off-Site WORM</text>
+  <text x="42" y="42" fill="#f8fafc" font-size="19" font-weight="700">CampusShield Secure LMS — Proposed Phase 2 Hybrid Expansion &amp; Off-Site Backup Plan</text>
+  <text x="42" y="62" fill="#94a3b8" font-size="12.5">Egypt On-Premises Campus Core · Segmented VLANs · Optional Cloud Edge &amp; mTLS Gateway · Encrypted Samsung T7 + Off-Site Egypt WORM</text>
 
-  <!-- Zone 1: Proposed Cloud Edge / Public Perimeter -->
+  <!-- Zone 1: Proposed Cloud Edge -->
   <rect x="24" y="92" width="320" height="468" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6" stroke-dasharray="6 4"/>
   <text x="40" y="116" fill="#1d4ed8" font-size="13" font-weight="700">PROPOSED CLOUD EDGE (PHASE 2)</text>
 
@@ -42,7 +42,7 @@
   <text x="56" y="497" fill="#475569" font-size="11.5">• Blocks direct internet access to app/DB</text>
   <text x="56" y="514" fill="#475569" font-size="11.5">• UFW default-deny firewall enforced</text>
 
-  <!-- Zone 2: On-Premises Campus Application VLAN -->
+  <!-- Zone 2: On-Premises App VLAN -->
   <rect x="372" y="92" width="356" height="468" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="6 4"/>
   <text x="388" y="116" fill="#15803d" font-size="13" font-weight="700">ON-PREMISES EGYPT APP VLAN (ACTIVE)</text>
 
@@ -50,18 +50,18 @@
   <text x="404" y="155" fill="#0f172a" font-size="13" font-weight="700">Layer 3 — Django 5.2 + Gunicorn Runtime</text>
   <text x="404" y="175" fill="#475569" font-size="11.5">• Loopback-only WSGI (127.0.0.1:8100)</text>
   <text x="404" y="192" fill="#475569" font-size="11.5">• Unprivileged user `campusshield`, RO static</text>
-  <text x="404" y="209" fill="#475569" font-size="11.5">• Strict Pydantic v2 schemas (extra="forbid")</text>
-  <text x="404" y="226" fill="#475569" font-size="11.5">• Grade approval lock + optimistic version</text>
-  <text x="404" y="243" fill="#475569" font-size="11.5">• Ed25519 Signed Transcripts + Privacy Portal</text>
+  <text x="404" y="209" fill="#475569" font-size="11.5">• Server-rendered forms + strict CSRF</text>
+  <text x="404" y="226" fill="#475569" font-size="11.5">• 4-stage Grade approval lock + 409 check</text>
+  <text x="404" y="243" fill="#475569" font-size="11.5">• Self-service Privacy Export &amp; Erasure</text>
 
   <rect x="390" y="274" width="320" height="134" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.2" filter="url(#shadow)"/>
-  <text x="404" y="297" fill="#0f172a" font-size="13" font-weight="700">Layer 4 — Auth, Token &amp; Malware Engine</text>
+  <text x="404" y="297" fill="#0f172a" font-size="13" font-weight="700">Layer 4 — Auth &amp; Server Session Engine</text>
   <text x="404" y="317" fill="#475569" font-size="11.5">• Argon2id (t=3, m=64MiB, p=4) + opt-in HIBP</text>
   <text x="404" y="334" fill="#475569" font-size="11.5">• Mandatory TOTP MFA for Staff/Managers/IT</text>
-  <text x="404" y="351" fill="#475569" font-size="11.5">• RS256 10m JWT + __Host- HttpOnly Refresh</text>
-  <text x="404" y="368" fill="#475569" font-size="11.5">• Replay detection (family kill + jti deny-list)</text>
+  <text x="404" y="351" fill="#475569" font-size="11.5">• Server sessions + __Host- Strict cookies</text>
+  <text x="404" y="368" fill="#475569" font-size="11.5">• Instant session kill on offboard/recovery</text>
   <text x="404" y="385" fill="#475569" font-size="11.5">• Device/subnet drift check + 15m/8h timeouts</text>
-  <text x="404" y="401" fill="#475569" font-size="11.5">• Axes + sliding-window backoff (5 fails -> 15m)</text>
+  <text x="404" y="401" fill="#475569" font-size="11.5">• Axes + sliding-window recovery backoff</text>
 
   <rect x="390" y="428" width="320" height="112" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="404" y="451" fill="#0f172a" font-size="13" font-weight="700">Upload Security Pipeline (ClamAV)</text>
@@ -78,17 +78,17 @@
   <text x="788" y="155" fill="#0f172a" font-size="13" font-weight="700">Layer 5 — PostgreSQL &amp; Private Store</text>
   <text x="788" y="175" fill="#475569" font-size="11.5">• PostgreSQL 16/17 (Unix socket peer auth)</text>
   <text x="788" y="192" fill="#475569" font-size="11.5">• TCP 5432 closed; least-privilege DB role</text>
-  <text x="788" y="209" fill="#475569" font-size="11.5">• AES-256-GCM encrypted feedback/notes</text>
+  <text x="788" y="209" fill="#475569" font-size="11.5">• AES-256-GCM encrypted Grade.feedback</text>
   <text x="788" y="226" fill="#475569" font-size="11.5">• Append-only `lms_audit` (NO UPDATE/DEL)</text>
   <text x="788" y="243" fill="#475569" font-size="11.5">• Private storage `0700` outside webroot</text>
 
   <rect x="774" y="286" width="304" height="122" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="788" y="309" fill="#0f172a" font-size="13" font-weight="700">Layer 6A — Security Audit Dashboard</text>
-  <text x="788" y="329" fill="#475569" font-size="11.5">• Structured JSON audit stream (`/audit/`)</text>
-  <text x="788" y="346" fill="#475569" font-size="11.5">• Read-only API (`/api/v1/ciso/metrics`)</text>
+  <text x="788" y="329" fill="#475569" font-size="11.5">• Live Security Dashboard (`/audit/`)</text>
+  <text x="788" y="346" fill="#475569" font-size="11.5">• Structured JSON export (`?format=json`)</text>
   <text x="788" y="363" fill="#475569" font-size="11.5">• Tracks 24h failed logins, RBAC denials,</text>
-  <text x="788" y="379" fill="#475569" font-size="11.5">  token replay alerts &amp; backup health</text>
-  <text x="788" y="396" fill="#475569" font-size="11.5">• Zero passwords/tokens/OTPs logged</text>
+  <text x="788" y="379" fill="#475569" font-size="11.5">  session drift alerts &amp; backup status</text>
+  <text x="788" y="396" fill="#475569" font-size="11.5">• Zero passwords/OTPs/recovery paths logged</text>
 
   <rect x="774" y="428" width="304" height="112" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="788" y="451" fill="#0f172a" font-size="13" font-weight="700">Layer 6B — Encrypted T7 &amp; Off-Site Plan</text>
@@ -111,8 +111,8 @@
   <!-- Footer legend / compliance strip -->
   <rect x="24" y="580" width="1072" height="118" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
   <text x="42" y="605" fill="#0f172a" font-size="13" font-weight="700">CampusShield Standards, Legal Baseline &amp; Live Verification Summary</text>
-  <text x="42" y="628" fill="#334155" font-size="11.5">• OWASP ASVS 5.0.0: V2 Validation (Pydantic extra="forbid") · V3 Frontend (CSP/Strict Cookies) · V5 Files (PDF/DOCX/ZIP + ClamAV) · V6 Auth (Argon2id/TOTP)</text>
-  <text x="42" y="647" fill="#334155" font-size="11.5">• OWASP ASVS 5.0.0: V7 Session (15m/8h + Drift) · V8 RBAC (8 CampusShield Roles + Grade Lock) · V9 Tokens (RS256 + Replay Kill) · V11 Crypto (AES-256-GCM + Ed25519)</text>
+  <text x="42" y="628" fill="#334155" font-size="11.5">• OWASP ASVS 5.0.0: V1/V2 Input &amp; Workflow · V3 Frontend (CSP/Strict Cookies/CSRF) · V5 Files (10MB PDF/DOCX/ZIP + ClamAV) · V6 Auth (Argon2id/TOTP)</text>
+  <text x="42" y="647" fill="#334155" font-size="11.5">• OWASP ASVS 5.0.0: V7 Server Sessions (15m/8h + Drift + Instant Kill) · V8 RBAC (8 Roles + Grade Lock) · V11 Crypto (AES-256-GCM) · V16 Append-Only Audit</text>
   <text x="42" y="666" fill="#334155" font-size="11.5">• Legal Baseline: Egypt PDPL Law 151/2020 &amp; Ministerial Decree 816/2025 + Law 175/2018 (Primary) · GDPR Arts. 5–34 &amp; FERPA (Conditional International Alignment)</text>
-  <text x="42" y="685" fill="#0f766e" font-size="11.5" font-weight="600">• Verified Evidence: 56/56 Automated Tests (PG16 &amp; PG17) · 11/11 Live DAST/Exploit Checks · 0 High/Medium Bandit · 0 CVEs pip-audit · 2.15s T7 Restore Drill</text>
+  <text x="42" y="685" fill="#0f766e" font-size="11.5" font-weight="600">• Verified Evidence: 50/50 Automated Tests (PG16 &amp; PG17) · 9/9 Live Web Exploit/Load Checks (63.83 ms median) · 0 High/Med Bandit · 0 CVEs · 2.15s Restore Drill</text>
 </svg>

@@ -1,0 +1,10 @@
+{% extends "layouts/site.html" %}
+{% block title %}Session expired{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <h1>Your session expired or was already used</h1>
+        <p>For your security, this form could not be submitted because its security token is missing, out of date, or came from an older browser session.</p>
+        <p>Reload the page or sign in again to continue.</p>
+        <p><a class="btn btn-primary" href="{% url 'two_factor:login' %}">Return to Sign in</a></p>
+    </div>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Server-side RBAC, offering scope and approval authority helpers (M01, M03)."""
+"""Server-side RBAC, offering scope, and grade-approval helpers."""
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -7,7 +7,7 @@ from .models import Account, Membership, Offering
 
 
 def privileged(user):
-    """Return True for any account with staff, approver, admin or reviewer access."""
+    """Return True for any staff, department manager, administrator, or read-only reviewer."""
     return (
         user.administrator
         or user.manager
@@ -20,16 +20,14 @@ def privileged(user):
 
 
 def requires_mfa(user):
-    """SRS M01-06: Mandatory MFA for Faculty, Approver, Admin, and read-only staff."""
-    if user.role == Account.SERVICE_ACCOUNT:
-        return False
+    """Mandatory TOTP MFA for all staff, managers, administrators, and reviewers."""
     return privileged(user)
 
 
 def can_approve_grades(user, offering):
-    """Only ROLE_APPROVER / Department Manager in the course's department may lock/publish grades.
+    """Only a Department Manager in the course's department may lock or publish grades.
 
-    SRS M01-01 / M03-03 explicitly prevents pure ROLE_ADMIN (IT/CISO) from modifying grades.
+    Pure IT Administrators are intentionally excluded from academic grade mutations.
     """
     return manages(user, offering)
 

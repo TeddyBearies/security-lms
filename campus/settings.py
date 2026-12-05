@@ -121,6 +121,7 @@ SESSION_COOKIE_SAMESITE = "Strict"
 CSRF_COOKIE_SAMESITE = "Strict"
 SESSION_COOKIE_PATH = "/"
 CSRF_COOKIE_PATH = "/"
+CSRF_FAILURE_VIEW = "lms.views.accounts.csrf_failure"
 if not LOCAL:
     SESSION_COOKIE_NAME = "__Host-sessionid"
     CSRF_COOKIE_NAME = "__Host-csrftoken"
@@ -132,20 +133,12 @@ SECURE_HSTS_PRELOAD = not LOCAL
 SECURE_REFERRER_POLICY = "no-referrer"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
-# 15-minute sliding inactivity timeout + 8-hour absolute cap (M06-06)
+# 15-minute sliding inactivity timeout + 8-hour hard absolute session cap
 SESSION_COOKIE_AGE = 900
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_ABSOLUTE_TIMEOUT = 8 * 60 * 60
 PASSWORD_RESET_TIMEOUT = 900
-
-# Short-lived asymmetric JWT settings for the CampusShield REST API
-JWT_ISSUER = os.getenv("LMS_JWT_ISSUER", "https://campusshield.internal")
-JWT_AUDIENCE = os.getenv("LMS_JWT_AUDIENCE", "campusshield-api")
-JWT_ACCESS_TTL_SECONDS = int(os.getenv("LMS_JWT_ACCESS_TTL", "600"))  # 10 minutes
-JWT_REFRESH_TTL_SECONDS = int(os.getenv("LMS_JWT_REFRESH_TTL", str(8 * 60 * 60)))  # 8 hours
-JWT_REFRESH_IDLE_SECONDS = 900  # 15 minutes sliding idle timeout
-JWT_REFRESH_COOKIE_NAME = "refresh_token" if LOCAL else "__Host-refresh_token"
 TRUST_PROXY_HEADERS = not LOCAL
 
 USE_TZ = True

@@ -40,7 +40,7 @@ def _browser_family(user_agent):
 
 
 def device_fingerprint(request):
-    """Hash browser family + subnet to spot a session or JWT moved to another device."""
+    """Hash browser family + subnet to spot a session cookie moved to another device."""
     browser = _browser_family(request.META.get("HTTP_USER_AGENT", ""))
     subnet = _subnet_prefix(client_ip(request))
     combined = f"{browser}|{subnet}".encode("utf-8")

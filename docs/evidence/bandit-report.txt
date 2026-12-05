@@ -1,4 +1,4 @@
-Run started:2026-12-05 14:53:38.738133+00:00
+Run started:2026-12-05 15:48:54.099439+00:00
 
 Test results:
 >> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
@@ -38,51 +38,21 @@ Test results:
 28	        return hashlib.sha256(raw_key.encode("utf-8")).digest()
 
 --------------------------------------------------
->> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Bearer'
-   Severity: Low   Confidence: Medium
-   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
-   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
-   Location: lms/views/api/auth.py:77:12
-76	            "access_token": access_jwt,
-77	            "token_type": "Bearer",
-78	            "expires_in": settings.JWT_ACCESS_TTL_SECONDS,
-79	            "role": user.effective_role,
-80	        }
-81	    )
-82	    set_refresh_cookie(response, raw_refresh)
-83	    return response
-
---------------------------------------------------
->> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Bearer'
-   Severity: Low   Confidence: Medium
-   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
-   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
-   Location: lms/views/api/auth.py:107:12
-106	            "access_token": access_jwt,
-107	            "token_type": "Bearer",
-108	            "expires_in": settings.JWT_ACCESS_TTL_SECONDS,
-109	            "role": account.effective_role,
-110	        }
-111	    )
-112	    set_refresh_cookie(response, new_raw_refresh)
-113	    return response
-
---------------------------------------------------
 
 Code scanned:
-	Total lines of code: 4113
+	Total lines of code: 3215
 	Total lines skipped (#nosec): 0
 	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 3
 
 Run metrics:
 	Total issues (by severity):
 		Undefined: 0
-		Low: 5
+		Low: 3
 		Medium: 0
 		High: 0
 	Total issues (by confidence):
 		Undefined: 0
 		Low: 0
-		Medium: 2
+		Medium: 0
 		High: 3
 Files skipped (0):

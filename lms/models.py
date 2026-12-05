@@ -20,14 +20,12 @@ class Account(AbstractUser):
     ROLE_FACULTY = "ROLE_FACULTY"
     ROLE_APPROVER = "ROLE_APPROVER"
     ROLE_ADMIN = "ROLE_ADMIN"
-    SERVICE_ACCOUNT = "SERVICE_ACCOUNT"
 
     ROLE_CHOICES = (
         (ROLE_STUDENT, "Student"),
         (ROLE_FACULTY, "Faculty"),
-        (ROLE_APPROVER, "Approver (Head of Department)"),
-        (ROLE_ADMIN, "Administrator (CISO / SysAdmin)"),
-        (SERVICE_ACCOUNT, "Service Account"),
+        (ROLE_APPROVER, "Department Manager / Approver"),
+        (ROLE_ADMIN, "IT Administrator"),
     )
 
     department = models.ForeignKey(
@@ -41,18 +39,12 @@ class Account(AbstractUser):
     manager = models.BooleanField(default=False)
     audit_reader = models.BooleanField(default=False)
 
-    # Column-level AES-256-GCM encrypted PII (M07-02)
-    national_id = EncryptedTextField(blank=True, default="")
-    phone_number = EncryptedTextField(blank=True, default="")
-    disciplinary_notes = EncryptedTextField(blank=True, default="")
-
-    # GDPR Right to Erasure tracking (M07-04)
+    # Privacy erasure tracking (Egypt PDPL 151/2020 & GDPR Art. 17)
     erasure_requested_at = models.DateTimeField(null=True, blank=True)
     anonymized_at = models.DateTimeField(null=True, blank=True)
 
     @property
     def department_manager(self):
-        # Department managers and ROLE_APPROVER share department-scoped authority.
         return (
             (self.manager or self.role == self.ROLE_APPROVER)
             and self.department_id is not None
@@ -60,9 +52,6 @@ class Account(AbstractUser):
 
     @property
     def effective_role(self):
-        # Keep the enterprise role aligned with legacy boolean privilege flags.
-        if self.role == self.SERVICE_ACCOUNT:
-            return self.SERVICE_ACCOUNT
         if self.administrator or self.role == self.ROLE_ADMIN:
             return self.ROLE_ADMIN
         if self.manager or self.role == self.ROLE_APPROVER:
@@ -261,43 +250,8 @@ class Grade(models.Model):
         super().save(*args, **kwargs)
 
 
-class RefreshTokenFamily(models.Model):
-    """Tracks one login session's chain of rotated refresh tokens (M06-04)."""
-
-    family_id = models.UUIDField(primary_key=True)
-    account = models.ForeignKey(Account, on_delete=models.CASCADE)
-    device_hash = models.CharField(max_length=64)
-    created_at = models.DateTimeField(auto_now_add=True)
-    last_activity_at = models.DateTimeField(default=timezone.now)
-    expires_at = models.DateTimeField()
-    revoked = models.BooleanField(default=False)
-
-
-class RefreshTokenRecord(models.Model):
-    """One single-use refresh token inside a RefreshTokenFamily."""
-
-    family = models.ForeignKey(
-        RefreshTokenFamily, related_name="tokens", on_delete=models.CASCADE
-    )
-    token_hash = models.CharField(max_length=64, unique=True)
-    access_jti = models.CharField(max_length=64, blank=True, default="")
-    used = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-
-class RevokedToken(models.Model):
-    """Deny-list of revoked JWT access-token IDs (`jti`) checked on every API call (M06-04)."""
-
-    jti = models.CharField(max_length=64, unique=True)
-    account = models.ForeignKey(
-        Account, null=True, blank=True, on_delete=models.CASCADE
-    )
-    revoked_at = models.DateTimeField(auto_now_add=True)
-    expires_at = models.DateTimeField()
-
-
 class AuthRateLimit(models.Model):
-    """Sliding-window rate limiter with exponential backoff for auth endpoints (M08-02)."""
+    """Sliding-window rate limiter with exponential backoff for recovery and auth checks."""
 
     key = models.CharField(max_length=255, unique=True)
     failures = models.PositiveIntegerField(default=0)
@@ -305,18 +259,8 @@ class AuthRateLimit(models.Model):
     locked_until = models.DateTimeField(null=True, blank=True)
 
 
-class TranscriptRecord(models.Model):
-    """Stores verifiable digests of Ed25519-signed student transcripts (M04-02 P3)."""
-
-    verification_id = models.UUIDField(unique=True)
-    student = models.ForeignKey(Account, on_delete=models.PROTECT)
-    payload_sha256 = models.CharField(max_length=64)
-    signature = models.TextField()
-    issued_at = models.DateTimeField(auto_now_add=True)
-
-
 class BackupStatus(models.Model):
-    """Latest verified 3-2-1 backup telemetry displayed on the CISO dashboard (M10-02)."""
+    """Latest verified encrypted backup telemetry displayed on the Security Audit Dashboard."""
 
     checked_at = models.DateTimeField(default=timezone.now)
     archive_sha256 = models.CharField(max_length=64)
@@ -327,7 +271,7 @@ class BackupStatus(models.Model):
 
 
 class Audit(models.Model):
-    """Append-only structured audit log (M10-01)."""
+    """Append-only structured audit log (UPDATE/DELETE revoked in PostgreSQL)."""
 
     created = models.DateTimeField(auto_now_add=True)
     actor = models.CharField(max_length=150, blank=True)

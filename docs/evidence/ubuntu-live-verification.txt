@@ -1,39 +1,75 @@
-=== MANAGE.PY CHECK --DEPLOY (UBUNTU PROD) ===
+=== 1. OS & Service Status ===
+Description:	Ubuntu 24.04.5 LTS
+active
+active
+active
+active
+Status: active
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW       192.168.5.2                # Lima host management
+443/tcp                    ALLOW       192.168.5.0/24             # Approved LAN HTTPS
+
+
+=== 2. Django Production Security Check (--deploy) ===
 System check identified no issues (0 silenced).
-=== UBUNTU PG16 TEST SUITE ===
-Found 56 test(s).
+
+=== 3. Full Automated Django Test Suite on Ubuntu PostgreSQL 16 ===
+Creating test database for alias 'default'...
+AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Created new record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"} after repeated login failures.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"} after repeated login failures.
+................AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Created new record in the database.
+......................AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Created new record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"} after repeated login failures.
+....AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/account/login/"}. Created new record in the database.
+........
+----------------------------------------------------------------------
+Ran 50 tests in 6.169s
+
+OK
+Destroying test database for alias 'default'...
+Found 50 test(s).
 System check identified no issues (0 silenced).
-=== SERVICE STATUS ===
-active
-active
-active
-active
-active
-=== LIVE HTTPS HEADERS ===
+
+=== 4. Live HTTPS Security Headers & Option 2 Surface Verification (Host: campusshield.internal) ===
 HTTP/1.1 200 OK
-Date: Sat, 05 Dec 2026 14:54:44 GMT
-Server:  
-Content-Type: text/html; charset=utf-8
-Expires: Sat, 05 Dec 2026 14:54:44 GMT
-Cache-Control: max-age=0, no-cache, no-store, must-revalidate, private
+Server:
 Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 X-Frame-Options: DENY
-Content-Length: 1788
-Vary: Cookie
 Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-Cross-Origin-Opener-Policy: same-origin
+Home page branding check: CampusShield=OK VerifyTranscript=REMOVED LegacyBranding=ABSENT
+Removed /api/v1/auth/login/ status: 404
+Removed /transcript/verify/ status: 404
 
-=== LIVE BRANDING CHECK ===
-CampusShield
-=== MODSECURITY PROBES ===
-SQLi HTTP 403
-XSS HTTP 403
-=== NMAP OPEN PORTS ===
-PORT     STATE SERVICE
-22/tcp   open  ssh
-443/tcp  open  https
-8100/tcp open  xprint-server
-=== CLAMAV EICAR CHECK ===
+=== 5. ModSecurity OWASP CRS 4.x Active Blocking ===
+SQLi probe HTTP status: 403
+XSS probe HTTP status: 403
+
+=== 6. ClamAV EICAR Malware Stream Rejection ===
 stream: Eicar-Test-Signature FOUND
+
+=== 7. PostgreSQL 16 Least-Privilege Audit Append-Only Proof (role: campusshield) ===
+lms_account|DELETE , INSERT , SELECT , UPDATE
+lms_audit|INSERT , SELECT
+lms_grade|DELETE , INSERT , SELECT , UPDATE
+
+=== 8. Listening Sockets (External vs Loopback) ===
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*
+LISTEN 0      10         127.0.0.1:8000      0.0.0.0:*
+LISTEN 0      2048       127.0.0.1:8100      0.0.0.0:*
+LISTEN 0      511                *:443             *:*
+LISTEN 0      4096            [::]:22           [::]:*
