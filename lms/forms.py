@@ -1,4 +1,7 @@
+import json
+
 from django import forms
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from .models import Account, Assignment, Content, Course, Grade, Membership, Offering
 
@@ -49,6 +52,41 @@ class AccountForm(forms.ModelForm):
         model = Account
         fields = ["username", "first_name", "last_name", "email"]
         labels = {"username": "University code (sign-in username)"}
+
+
+class CorrectionForm(forms.ModelForm):
+    version = forms.CharField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        target = self.instance
+        state = [target._meta.label, target.pk]
+        state.extend(getattr(target, key) for key in self.Meta.fields)
+        if isinstance(target, Account):
+            state.append(target.correction_requested_at)
+        self.initial["version"] = salted_hmac(
+            "lms.registry.correction", json.dumps(state, default=str), algorithm="sha256"
+        ).hexdigest()
+
+    def clean_version(self):
+        token = self.cleaned_data["version"]
+        if not constant_time_compare(token, self.initial["version"]):
+            raise forms.ValidationError("The record changed. Reopen it before saving.")
+        return token
+
+
+class AccountCorrectionForm(CorrectionForm):
+    identity_verified = forms.BooleanField(
+        label="I checked the account holder’s university identification in person and confirmed these details."
+    )
+
+    class Meta:
+        model = Account
+        fields = ["first_name", "last_name", "email"]
+
+
+class CourseCorrectionForm(CorrectionForm):
+    Meta = CourseForm.Meta
 
 
 class ScopeForm(forms.Form):

@@ -13,6 +13,7 @@
                 <a class="brand" href="{% url 'home' %}">CampusShield</a>
                 <a href="{% url 'help' %}">Account help</a>
                 {% if user.is_authenticated %}
+                    <a href="{% url 'profile' %}">My profile</a>
                     {% if user.manager or user.administrator %}
                         <a href="{% url 'registry' %}">Registry</a>
                     {% endif %}

@@ -3,7 +3,7 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 from two_factor.urls import urlpatterns as two_factor_urls
 
-from lms.views import accounts, assessments, courses, registry
+from lms.views import accounts, assessments, corrections, courses, registry
 
 urlpatterns = [
     path("", courses.home, name="home"),
@@ -43,6 +43,20 @@ urlpatterns = [
         assessments.download,
         {"kind": "material"},
         name="material_file",
+    ),
+    path("profile/", corrections.profile, name="profile"),
+    path("registry/corrections/", corrections.directory, name="corrections"),
+    path(
+        "registry/accounts/<int:pk>/correct/",
+        corrections.correct,
+        {"kind": "account"},
+        name="correct_account",
+    ),
+    path(
+        "registry/courses/<int:pk>/correct/",
+        corrections.correct,
+        {"kind": "course"},
+        name="correct_course",
     ),
     path("registry/", registry.registry, name="registry"),
     path(

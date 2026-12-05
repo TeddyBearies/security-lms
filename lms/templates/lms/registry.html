@@ -6,6 +6,7 @@
             <a href="{% url 'registry_accounts' %}">Create an account</a>
         </li>
         {% if user.department_manager %}
+            <li><a href="{% url 'corrections' %}">Correct accounts and courses</a></li>
             <li>
                 <a href="{% url 'registry_courses' %}">Create a course</a>
             </li>

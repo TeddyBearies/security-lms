@@ -280,6 +280,133 @@ class CampusAccessTests(TestCase):
                 )
                 self.assertFalse(external.offering_set.exists())
 
+    def test_profile_request_and_verified_department_correction(self):
+        self.sign_in(self.learner)
+        profile = reverse("profile")
+        edit = reverse("correct_account", args=[self.learner.pk])
+        self.assertContains(self.client.get(profile), self.learner.username)
+        self.assertNotContains(self.client.get(profile), self.peer.username)
+        for _ in range(2):
+            self.assertRedirects(
+                self.client.post(profile, {"email": "ignored@example.edu", "manager": "on"}),
+                profile,
+            )
+        self.learner.refresh_from_db()
+        self.assertFalse(self.learner.manager)
+        self.assertEqual(self.learner.email, "")
+        self.assertIsNotNone(self.learner.correction_requested_at)
+        self.assertEqual(Audit.objects.filter(event="profile.correction_requested").count(), 1)
+        self.assertEqual(self.client.post(edit).status_code, 403)
+
+        self.sign_in(self.manager, True)
+        self.assertContains(self.client.get(reverse("corrections")), edit)
+        data = {
+            "version": self.client.get(edit).context["form"]["version"].value(),
+            "first_name": "Ada", "last_name": "King", "email": "ada@example.edu",
+            "manager": "on", "department": self.other_unit.pk, "username": "changed",
+        }
+        unverified = self.client.post(edit, data)
+        self.assertIn("identity_verified", unverified.context["form"].errors)
+        self.learner.refresh_from_db()
+        self.assertIsNotNone(self.learner.correction_requested_at)
+        self.assertEqual(self.learner.first_name, "")
+        data["identity_verified"] = "on"
+        self.assertRedirects(self.client.post(edit, data), reverse("corrections"))
+        stale = self.client.post(edit, {**data, "first_name": "Stale"})
+        self.assertIn("version", stale.context["form"].errors)
+        self.learner.refresh_from_db()
+        self.assertEqual(self.learner.get_full_name(), "Ada King")
+        self.assertEqual(self.learner.email, "ada@example.edu")
+        self.assertEqual(self.learner.username, "learner")
+        self.assertEqual(self.learner.department, self.unit)
+        self.assertFalse(self.learner.manager)
+        self.assertIsNone(self.learner.correction_requested_at)
+        events = Audit.objects.filter(actor=self.manager.username, record=f"account/{self.learner.pk}")
+        self.assertEqual(events.filter(event="account.corrected").count(), 1)
+        self.assertEqual(events.filter(event="profile.correction_closed").count(), 1)
+        self.sign_in(self.learner)
+        self.assertContains(self.client.get(profile), "ada@example.edu")
+
+    def test_corrections_exclude_staff_and_other_departments_even_for_combined_roles(self):
+        self.outsider.department = self.other_unit
+        self.outsider.save(update_fields=["department"])
+        self.manager.administrator = True
+        self.manager.save(update_fields=["administrator"])
+        course = Course.objects.create(code="OTHER", title="Elsewhere", department=self.other_unit)
+        self.sign_in(self.manager, True)
+        directory = self.client.get(reverse("corrections"))
+        targets = [("account", account.pk) for account in (
+            self.manager, self.teacher, self.observer, self.admin, self.outsider
+        )] + [("course", course.pk)]
+        for kind, pk in targets:
+            with self.subTest(kind=kind, pk=pk):
+                url = reverse("correct_" + kind, args=[pk])
+                self.assertNotContains(directory, url)
+                self.assertEqual(self.client.get(url).status_code, 404)
+                self.assertEqual(self.client.post(url, {"title": "Changed"}).status_code, 404)
+                self.assertTrue(Audit.objects.filter(
+                    actor=self.manager.username, record=f"{kind}/{pk}",
+                    event=f"{kind}.correction_denied",
+                ).exists())
+        self.sign_in(self.admin, True)
+        self.assertEqual(self.client.get(reverse("corrections")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("profile")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("correct_course", args=[self.section.course_id])).status_code, 403)
+
+    def test_read_only_grants_do_not_extend_registry_or_assessment_access(self):
+        summary = self.peer
+        summary.membership_set.all().delete()
+        Membership.objects.create(account=summary, offering=self.section, role=Membership.SUMMARY)
+        self.admin.administrator = False
+        self.admin.audit_reader = True
+        self.admin.save(update_fields=["administrator", "audit_reader"])
+        for person, course_status, assignment_status, audit_status in [
+            (self.outsider, 404, 404, 403),
+            (self.observer, 200, 200, 403),
+            (summary, 200, 404, 403),
+            (self.admin, 404, 404, 200),
+        ]:
+            with self.subTest(account=person.username):
+                self.sign_in(person, True)
+                self.assertContains(self.client.get(reverse("profile")), person.username)
+                self.assertEqual(self.client.get(reverse("course", args=[self.section.pk])).status_code, course_status)
+                self.assertEqual(self.client.get(reverse("assignment", args=[self.task.pk])).status_code, assignment_status)
+                self.assertEqual(self.client.get(reverse("audit")).status_code, audit_status)
+                self.assertEqual(self.client.get(reverse("corrections")).status_code, 403)
+
+    def test_correcting_a_record_requires_csrf(self):
+        self.client = Client(enforce_csrf_checks=True)
+        self.sign_in(self.manager, True)
+        url = reverse("correct_account", args=[self.learner.pk])
+        version = self.client.get(url).context["form"]["version"].value()
+        response = self.client.post(url, {
+            "version": version, "identity_verified": "on", "first_name": "Unexpected"
+        })
+        self.assertEqual(response.status_code, 403)
+        self.learner.refresh_from_db()
+        self.assertEqual(self.learner.first_name, "")
+
+    def test_course_correction_requires_mfa_and_preserves_enrolments(self):
+        self.sign_in(self.manager)
+        url = reverse("correct_course", args=[self.section.course_id])
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.sign_in(self.manager, True)
+        course = self.section.course
+        grant_count = self.section.membership_set.count()
+        data = {"code": course.code, "title": "Applied Security", "description": "New outline",
+                "department": self.other_unit.pk,
+                "version": self.client.get(url).context["form"]["version"].value()}
+        self.assertRedirects(self.client.post(url, data), reverse("corrections"))
+        self.assertIn("version", self.client.post(url, data).context["form"].errors)
+        course.refresh_from_db()
+        self.assertEqual(course.department, self.unit)
+        self.assertEqual(course.title, "Applied Security")
+        self.assertEqual(self.section.membership_set.count(), grant_count)
+        self.assertTrue(Audit.objects.filter(actor=self.manager.username, event="course.corrected",
+                                             record=f"course/{course.pk}").exists())
+        self.sign_in(self.learner)
+        self.assertContains(self.client.get(reverse("course", args=[self.section.pk])), "New outline")
+
     def test_withdrawal_and_reenrolment_preserve_work_and_access_history(self):
         self.sign_in(self.learner)
         self.assertEqual(self.submit().status_code, 302)

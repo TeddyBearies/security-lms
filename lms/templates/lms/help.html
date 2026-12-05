@@ -7,5 +7,9 @@
     <h2>Protect your work</h2>
     <p>Check the portal address, use a unique password and sign out on shared computers. Report suspicious requests or unexpected account changes to university IT.</p>
     <h2>Your information</h2>
-    <p>This coursework installation uses fictional adult records. It stores profile, course, assessment and access records for teaching and security review. Direct access and correction requests to the registry for identity verification.</p>
+    <p>This coursework installation uses fictional adult records. It stores profile, course, assessment and access records for teaching and security review.</p>
+    {% if user.is_authenticated %}
+        <p>Open <a href="{% url 'profile' %}">My profile</a> to review your details and see how to request a correction.</p>
+    {% endif %}
+    <p>Bring your university identification to Registry so staff can verify the change in person.</p>
 {% endblock %}

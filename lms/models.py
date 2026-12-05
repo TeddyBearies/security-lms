@@ -15,6 +15,7 @@ class Account(AbstractUser):
     department = models.ForeignKey(
         Department, null=True, blank=True, on_delete=models.PROTECT
     )
+    correction_requested_at = models.DateTimeField(null=True, editable=False)
     administrator = models.BooleanField(default=False)
     manager = models.BooleanField(default=False)
     audit_reader = models.BooleanField(default=False)
