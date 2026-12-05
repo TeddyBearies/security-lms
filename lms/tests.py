@@ -96,6 +96,44 @@ class CampusAccessTests(TestCase):
         self.scanner = self.enterContext(patch("lms.files.subprocess.run"))
         self.scanner.return_value.returncode = 0
 
+    def test_dashboard_lists_active_sections_in_course_order(self):
+        databases = Course.objects.create(department=self.unit, code="DB", title="Databases")
+        morning = Offering.objects.create(course=databases, section="Morning")
+        evening = Offering.objects.create(course=databases, section="Evening")
+        for section in (morning, evening):
+            Membership.objects.create(account=self.learner, offering=section, role=Membership.STUDENT)
+        # A peer still takes Security after this student withdraws.
+        self.learner.membership_set.filter(offering=self.section).update(
+            status=Membership.WITHDRAWN, ended_at=timezone.now()
+        )
+        self.sign_in(self.learner)
+        page = self.client.get(reverse("home"))
+        self.assertQuerySetEqual(page.context["offerings"], [evening, morning])
+        for section in (evening, morning):
+            link = reverse("course", args=[section.pk])
+            self.assertContains(page, f'href="{link}"', count=1)
+            self.assertContains(self.client.get(link), databases.title)
+        withdrawn_link = reverse("course", args=[self.section.pk])
+        self.assertNotContains(page, f'href="{withdrawn_link}"')
+        self.assertEqual(self.client.get(withdrawn_link).status_code, 404)
+
+    def test_dashboard_handles_mixed_roles_and_accounts_without_courses(self):
+        other_course = Course.objects.create(department=self.other_unit, code="ENG", title="Design")
+        Offering.objects.create(course=other_course, section="Autumn")
+        managed_section = Offering.objects.create(course=self.section.course, section="Spring")
+        # This Manager also studies in the department they manage.
+        Membership.objects.create(account=self.manager, offering=self.section, role=Membership.STUDENT)
+        self.sign_in(self.manager, verified=True)
+        page = self.client.get(reverse("home"))
+        link = reverse("course", args=[self.section.pk])
+        self.assertContains(page, f'href="{link}"', count=1)
+        self.assertContains(page, reverse("course", args=[managed_section.pk]))
+        self.assertNotContains(page, other_course.title)
+        self.sign_in(self.outsider)
+        empty = self.client.get(reverse("home"))
+        self.assertContains(empty, "No courses are assigned to your account yet.")
+        self.assertNotContains(empty, f'href="{link}"')
+
     def test_public_entry_and_sign_in(self):
         self.assertContains(self.client.get("/"), "Sign in")
         self.assertContains(

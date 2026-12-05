@@ -1,0 +1,55 @@
+/* The dashboard uses the same navy header and system font as sign-in. */
+:root { font-size: 100%; }
+body {
+  min-height: 100vh;
+  background: #f5f7f9;
+  color: #192f45;
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+header { background: #183956; border-bottom: 0; }
+nav button { background: #284e6e; }
+nav button:hover { background: #345675; }
+nav button:active { background: #102a40; }
+main { padding: clamp(1.25rem, 4vw, 3rem) 1rem; }
+.dashboard {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid #d5dfe7;
+  border-radius: 10px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.dashboard h1 {
+  margin: 0;
+  font: 700 clamp(1.65rem, 4vw, 2.25rem)/1.2 system-ui, sans-serif;
+}
+.dashboard h2 { margin: 1.75rem 0 .75rem; font-size: 1.25rem; }
+.dashboard p { margin: .35rem 0 0; color: #516374; }
+.course-list { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+.course-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .9rem 1.1rem;
+  border: 1px solid #d5dfe7;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #204f82;
+  text-decoration: none;
+}
+.course-link small { display: block; margin-top: .2rem; color: #516374; }
+.course-link::after {
+  content: "";
+  flex: none;
+  width: .5rem;
+  height: .5rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.course-link:hover, .course-link:focus-visible { background: #edf4fa; border-color: #a7bdcf; }
+.course-link:active { background: #dce9f3; }
+:focus-visible { outline: 3px solid #1766b0; outline-offset: 3px; }
+header :focus-visible { outline-color: #c0e1ff; }

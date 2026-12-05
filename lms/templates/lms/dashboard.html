@@ -1,17 +1,31 @@
 {% extends "lms/base.html" %}
+{% load static %}
+
+{% block title %}Your courses · CampusShield{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{% static 'lms/dashboard.css' %}">
+{% endblock %}
+
 {% block content %}
-    <small>{{ user.get_full_name|default:user.username }} · {{ user.department|default:"University" }}</small>
-    <h1>Your courses</h1>
-    <div class="grid">
-        {% for offering in offerings %}
-            <article>
-                <small>{{ offering.course.code }} · {{ offering.section }}</small>
-                <h2>
-                    <a href="{% url 'course' offering.pk %}">{{ offering.course.title }}</a>
-                </h2>
-            {{ offering.course.department }}</article>
-        {% empty %}
-            <p>Your account has no course assignments yet.</p>
-        {% endfor %}
-    </div>
+    <section class="dashboard" aria-labelledby="dashboard-title">
+        <h1 id="dashboard-title">Welcome, {{ user.get_full_name|default:user.username }}</h1>
+        {% if user.department %}<p>{{ user.department }}</p>{% endif %}
+        <h2>Your courses</h2>
+        {% if offerings %}
+            <ul class="course-list">
+                {% for offering in offerings %}
+                    <li>
+                        <a class="course-link" href="{% url 'course' offering.pk %}">
+                            <span>
+                                <strong>{{ offering.course.title }}</strong>
+                                <small>{{ offering.course.code }} · {{ offering.section }} · {{ offering.course.department }}</small>
+                            </span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No courses are assigned to your account yet. If you expected to see one, contact Registry.</p>
+        {% endif %}
+    </section>
 {% endblock %}

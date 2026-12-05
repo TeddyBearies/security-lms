@@ -13,9 +13,11 @@ from ..policy import manages, roles, teaching_scope, visible_offerings
 def home(request):
     if not request.user.is_authenticated:
         return render(request, "lms/welcome.html")
-    return render(
-        request, "lms/dashboard.html", {"offerings": visible_offerings(request.user)}
+    # Use the same access rules as the course page, then sort sections for the list.
+    offerings = visible_offerings(request.user).select_related("course__department").order_by(
+        "course__title", "course__code", "section"
     )
+    return render(request, "lms/dashboard.html", {"offerings": offerings})
 
 
 @login_required
