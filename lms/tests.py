@@ -470,6 +470,109 @@ class CampusAccessTests(TestCase):
         )
         self.assertFalse(Content.objects.exists())
 
+    def test_teacher_edits_assignment_with_marked_work(self):
+        self.sign_in(self.learner)
+        self.submit()
+        work = Submission.objects.get()
+        original_file = work.document_id
+        grade = Grade.objects.create(submission=work, marker=self.teacher, mark=17)
+        url = reverse("assignment_edit", args=[self.task.pk])
+        self.sign_in(self.teacher, True)
+        self.assertContains(self.client.get(reverse("assignment", args=[self.task.pk])), url)
+        changes = {
+            "title": "Review and reflection", "instructions": "Explain your findings.",
+            "maximum": 18, "deadline": self.task.deadline + timedelta(days=1),
+        }
+        too_low = self.client.post(url, {**changes, "maximum": 16})
+        self.assertContains(too_low, "An existing mark is higher")
+        too_early = self.client.post(url, {**changes, "deadline": work.updated - timedelta(minutes=1)})
+        self.assertContains(too_early, "A submission was already received")
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.title, "Review")
+        self.assertRedirects(self.client.post(url, changes), reverse("assignment", args=[self.task.pk]))
+        self.task.refresh_from_db()
+        work.refresh_from_db()
+        grade.refresh_from_db()
+        self.assertEqual(self.task.maximum, 18)
+        self.assertEqual(self.task.deadline, changes["deadline"])
+        self.assertEqual(work.document_id, original_file)
+        self.assertEqual(grade.mark, 17)
+        self.assertTrue(Audit.objects.filter(event="assignment.updated", actor="teacher").exists())
+
+    def test_teacher_material_replacement_preserves_original_until_approved(self):
+        self.sign_in(self.teacher, True)
+        fields = {"kind": "material", "title": "Reading", "body": "Read chapter one.", "published": "on"}
+        original = b"%PDF-1.4\noriginal reading\n%%EOF"
+        updated = b"%PDF-1.4\nrevised reading\n%%EOF"
+        self.client.post(reverse("content_add", args=[self.section.pk]), {
+            **fields, "attachment": SimpleUploadedFile("reading.pdf", original),
+        })
+        item = Content.objects.get()
+        url = reverse("content_edit", args=[item.pk])
+        old_path = self.private / item.document.location.hex
+        self.client.post(url, {**fields, "body": "Read both chapters."})
+        self.scanner.return_value.returncode = 1
+        rejected = self.client.post(url, {
+            **fields, "attachment": SimpleUploadedFile("revision.pdf", updated),
+        })
+        self.assertContains(rejected, "could not approve")
+        item.refresh_from_db()
+        self.assertEqual(item.body, "Read both chapters.")
+        self.assertEqual(old_path.read_bytes(), original)
+        self.assertEqual(Document.objects.count(), 1)
+        self.scanner.return_value.returncode = 0
+        with self.captureOnCommitCallbacks(execute=True):
+            saved = self.client.post(url, {
+                **fields, "attachment": SimpleUploadedFile("revision.pdf", updated),
+            })
+        self.assertRedirects(saved, reverse("course", args=[self.section.pk]))
+        self.assertFalse(old_path.exists())
+        self.assertEqual(Document.objects.count(), 1)
+        item.refresh_from_db()
+        self.assertEqual(item.document.scan_status, Document.CLEAN)
+        self.assertTrue(Audit.objects.filter(event="content.attachment_saved", record=f"content/{item.pk}").exists())
+        self.sign_in(self.learner)
+        download = self.client.get(reverse("material_file", args=[item.pk]))
+        self.assertEqual(b"".join(download.streaming_content), updated)
+
+    def test_course_edits_require_the_active_teacher_for_this_section(self):
+        other_section = Offering.objects.create(course=self.section.course, section="B")
+        Membership.objects.create(account=self.outsider, offering=other_section, role=Membership.TEACHER)
+        item = Content.objects.create(offering=self.section, kind="material", title="Reading")
+        for person in (self.outsider, self.manager, self.observer, self.learner):
+            self.sign_in(person, True)
+            for route, pk in [("assignment_edit", self.task.pk), ("content_edit", item.pk)]:
+                with self.subTest(person=person.username, route=route):
+                    url = reverse(route, args=[pk])
+                    self.assertEqual(self.client.get(url).status_code, 404)
+                    self.assertEqual(self.client.post(url, {"title": "Changed"}).status_code, 404)
+        self.assertFalse(Audit.objects.filter(event="assignment.updated").exists())
+
+    def test_teacher_replacement_respects_shared_files_and_owner_quota(self):
+        self.sign_in(self.learner)
+        self.submit()
+        work = Submission.objects.get()
+        item = Content.objects.create(offering=self.section, kind="material", document=work.document)
+        url = reverse("content_edit", args=[item.pk])
+        fields = {"kind": "material", "title": "Handout", "body": "Revised handout"}
+        pdf = b"%PDF-1.4\nupdated\n%%EOF"
+        self.sign_in(self.teacher, True)
+
+        def replace():
+            return self.client.post(url, {**fields, "attachment": SimpleUploadedFile("handout.pdf", pdf)})
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(replace().status_code, 302)
+        self.assertTrue((self.private / work.document.location.hex).exists())
+        self.assertEqual(Document.objects.count(), 2)
+        Membership.objects.create(account=self.outsider, offering=self.section, role=Membership.TEACHER)
+        self.sign_in(self.outsider, True)
+        with patch("lms.files.QUOTA", len(pdf) - 1):
+            self.assertContains(replace(), "storage limit")
+        self.sign_in(self.teacher, True)
+        with patch("lms.files.QUOTA", len(pdf)):
+            self.assertEqual(replace().status_code, 302)
+
     def test_upload_rejections_and_deadline(self):
         self.sign_in(self.learner)
         self.assertContains(self.submit(b"text"), "Choose a PDF")

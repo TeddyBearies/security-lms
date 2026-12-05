@@ -26,9 +26,11 @@ def assessment_access(user, assignment):
 @login_required
 @transaction.atomic
 def assignment(request, pk):
-    item = get_object_or_404(
-        Assignment.objects.select_related("offering__course"), pk=pk
-    )
+    assignments = Assignment.objects.select_related("offering__course")
+    if request.method == "POST":
+        # Read the current deadline after any teacher editing it has finished.
+        assignments = assignments.select_for_update(of=("self",))
+    item = get_object_or_404(assignments, pk=pk)
     access, reviewer = assessment_access(request.user, item)
     can_submit = Membership.STUDENT in access and timezone.now() < item.deadline
     form = UploadForm(
@@ -38,8 +40,6 @@ def assignment(request, pk):
         if not can_submit:
             raise Http404
         if form.is_valid():
-            # Serialize replacement and grading for this assignment.
-            Assignment.objects.select_for_update().get(pk=pk)
             old = Submission.objects.filter(
                 student=request.user, assignment=item
             ).first()

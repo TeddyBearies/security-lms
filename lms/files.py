@@ -19,7 +19,7 @@ def store_pdf(user, upload, replacing=None):
     used = (
         Document.objects.filter(owner=user).aggregate(total=Sum("size"))["total"] or 0
     )
-    if replacing:
+    if replacing and replacing.owner_id == user.pk:
         used -= replacing.size
     if upload.size > MAX_FILE or used + upload.size > QUOTA:
         raise ValidationError("The PDF exceeds the file or account storage limit.")

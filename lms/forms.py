@@ -18,7 +18,31 @@ class AssignmentForm(forms.ModelForm):
     class Meta:
         model = Assignment
         fields = ["title", "instructions", "deadline", "maximum"]
-        widgets = {"deadline": forms.DateTimeInput(attrs={"type": "datetime-local"})}
+        widgets = {
+            "deadline": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M:%S", attrs={"type": "datetime-local", "step": 1}
+            )
+        }
+
+    def clean_maximum(self):
+        maximum = self.cleaned_data["maximum"]
+        if self.instance.pk and Grade.objects.filter(
+            submission__assignment=self.instance, mark__gt=maximum
+        ).exists():
+            raise forms.ValidationError("An existing mark is higher than this maximum.")
+        return maximum
+
+    def clean_deadline(self):
+        deadline = self.cleaned_data["deadline"]
+        if not self.instance.pk:
+            return deadline
+        # The browser only shows whole seconds. Keep the exact time on a text-only edit.
+        if deadline == self.instance.deadline.replace(microsecond=0):
+            return self.instance.deadline
+        if deadline < self.instance.deadline:
+            if self.instance.submission_set.filter(updated__gt=deadline).exists():
+                raise forms.ValidationError("A submission was already received after this time.")
+        return deadline
 
 
 class GradeForm(forms.ModelForm):

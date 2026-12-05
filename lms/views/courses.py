@@ -4,9 +4,9 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from ..events import record
-from ..files import store_pdf
+from ..files import discard, store_pdf
 from ..forms import AssignmentForm, ContentForm
-from ..models import Content, Membership
+from ..models import Assignment, Content, Document, Membership, Submission
 from ..policy import manages, roles, teaching_scope, visible_offerings
 
 
@@ -75,17 +75,64 @@ def author(request, pk, kind):
 
 @login_required
 @transaction.atomic
+def edit_assignment(request, pk):
+    assignment = get_object_or_404(Assignment.objects.select_for_update(), pk=pk)
+    teaching_scope(request.user, assignment.offering_id)
+    form = AssignmentForm(
+        request.POST if request.method == "POST" else None, instance=assignment
+    )
+    if form.is_valid():
+        form.save()
+        record(request.user, "assignment.updated", assignment)
+        return redirect("assignment", pk=pk)
+    return render(request, "lms/form.html", {"form": form, "title": "Edit assignment"})
+
+
+def removable_attachment(item):
+    if not item.document_id:
+        return None
+    document = Document.objects.select_for_update().get(pk=item.document_id)
+    # An older record might link to the same PDF. Keep its copy available.
+    if document.content_set.exclude(pk=item.pk).exists():
+        return None
+    if Submission.objects.filter(document=document).exists():
+        return None
+    return document
+
+
+@login_required
+@transaction.atomic
 def edit_content(request, pk):
     item = get_object_or_404(Content.objects.select_for_update(), pk=pk)
     teaching_scope(request.user, item.offering_id)
     form = ContentForm(
-        request.POST if request.method == "POST" else None, instance=item
+        request.POST if request.method == "POST" else None,
+        request.FILES or None,
+        instance=item,
     )
-    del form.fields["attachment"]
+    if item.document_id:
+        form.fields["attachment"].help_text = (
+            "Choose a replacement PDF (up to 5 MiB), or leave this blank to keep the current one."
+        )
     if form.is_valid():
-        form.save()
-        record(request.user, "content.updated", item)
-        return redirect("course", pk=item.offering_id)
+        previous = None
+        upload = form.cleaned_data["attachment"]
+        try:
+            if upload:
+                previous = removable_attachment(item)
+                item.document = store_pdf(request.user, upload, replacing=previous)
+        except ValidationError as exc:
+            form.add_error("attachment", exc)
+            record(request.user, "upload.denied", item)
+        else:
+            form.save()
+            if previous:
+                previous.delete()
+                # Keep the old bytes until the database has saved the new link.
+                transaction.on_commit(lambda: discard(previous))
+            event = "content.attachment_saved" if upload else "content.updated"
+            record(request.user, event, item)
+            return redirect("course", pk=item.offering_id)
     return render(
         request, "lms/form.html", {"form": form, "title": "Edit course content"}
     )

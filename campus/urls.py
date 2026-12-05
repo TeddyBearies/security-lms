@@ -31,6 +31,7 @@ urlpatterns = [
     ),
     path("materials/<int:pk>/edit/", courses.edit_content, name="content_edit"),
     path("assessments/<int:pk>/", assessments.assignment, name="assignment"),
+    path("assessments/<int:pk>/edit/", courses.edit_assignment, name="assignment_edit"),
     path("submissions/<int:pk>/mark/", assessments.mark, name="mark"),
     path(
         "submissions/<int:pk>/download/",

@@ -4,6 +4,9 @@
     <h1>{{ item.title }}</h1>
     <small>Due {{ item.deadline }} · {{ item.maximum }} marks</small>
     <p>{{ item.instructions|linebreaksbr }}</p>
+    {% if teacher %}
+        <a href="{% url 'assignment_edit' item.pk %}">Edit assignment</a>
+    {% endif %}
     {% if form %}
         <h2>Submit your work</h2>
         {% include "lms/fields.html" with button="Submit PDF" %}
