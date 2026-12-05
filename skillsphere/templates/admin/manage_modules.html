@@ -1,0 +1,60 @@
+{% extends 'layouts/admin.html' %}
+
+{% block title %}Manage Modules for {{ course_title }}{% endblock %}
+
+{% block content %}
+<h2 class="page-title">Manage Modules for Course: {{ course_title }} (ID: {{ course_id }})</h2>
+<p>
+    <a href="{{ url_for('admin_manage_courses') }}" class="btn btn-secondary btn-sm">← Back to Courses</a>
+</p>
+
+<h3>Existing Modules</h3>
+{% if modules %}
+<div class="table-scroll" role="region" aria-label="Existing Modules" tabindex="0">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for module in modules %}
+            <tr>
+                <td>{{ module.ModuleID }}</td>
+                <td>{{ module.Title }}</td>
+                <td class="action-links">
+
+                     <a href="{{ url_for('admin_manage_content', module_id=module.ModuleID) }}" class="btn btn-sm btn-info">Manage Content</a>
+
+                     <form action="{{ url_for('admin_delete_module', module_id=module.ModuleID) }}" method="POST">
+
+                         <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure? Deleting module will also delete its content if cascade is set up.');">Delete</button>
+                     </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">No modules found for this course yet.</div>
+{% endif %}
+
+<div class="add-form">
+    <h3>Add New Module</h3>
+    <form method="POST" action="{{ url_for('admin_manage_modules', course_id=course_id) }}">
+
+        <div class="form-group">
+            <label for="title">Module Title</label>
+            <input type="text" id="title" name="title" class="form-control" required value="{{ request.form.title if request.method == 'POST' else '' }}">
+        </div>
+        <div class="form-group">
+            <label for="description">Description (Optional)</label>
+            <textarea id="description" name="description" class="form-control">{{ request.form.description if request.method == 'POST' else '' }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-success"><i class="fas fa-plus"></i> Add Module</button>
+    </form>
+</div>
+{% endblock %}

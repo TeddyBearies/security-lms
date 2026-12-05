@@ -1,0 +1,9 @@
+<form method="POST" action="{{ url_for(login_endpoint) }}{{ '?next=' + request.args.next if request.args.next else '' }}">
+    {% with identity_id='email', identity_name='email', identity_type='email',
+            identity_value=request.form.get('email', ''), password_id='password', password_name='password' %}
+        {% include 'partials/login_fields.html' %}
+    {% endwith %}
+    <div class="form-group mt-3">
+        <button type="submit" class="btn btn-primary btn-block">Log In as {{ role_label }}</button>
+    </div>
+</form>

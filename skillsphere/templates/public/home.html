@@ -1,0 +1,36 @@
+{% extends 'layouts/site.html' %}
+
+{% block title %}Welcome{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ home_css }}">
+{% endblock %}
+
+{% block content %}
+<div class="homepage">
+    <header class="homepage-header">
+        <h1>Welcome to {{ site_name }}</h1>
+        <p class="tagline">Empowering Your Learning Journey</p>
+    </header>
+
+    {% if show_features %}
+    <section class="features">
+        <div class="feature">
+            <h2>Engaging Content</h2>
+            <p>Learn from curated resources, including documents, links, and text materials.</p>
+        </div>
+        <div class="feature">
+            <h2>Structured Modules</h2>
+            <p>Follow organized learning paths structured within courses and modules.</p>
+        </div>
+        <div class="feature">
+            <h2>Managed Enrollment</h2>
+            <p>Access courses assigned to you by administrators or instructors.</p>
+        </div>
+    </section>
+
+    {% endif %}
+    <section class="get-started">
+        {% include home_actions_template %}
+    </section>
+</div>
+{% endblock %}

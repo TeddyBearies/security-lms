@@ -1,25 +1,27 @@
-{% extends "lms/base.html" %}
-{% block title %}My profile · CampusShield{% endblock %}
+{% extends "layouts/site.html" %}
+{% block title %}My profile{% endblock %}
 {% block content %}
-    <h1>My profile</h1>
-    <dl>
-        <dt>University code</dt><dd>{{ person.username }}</dd>
-        <dt>Name</dt><dd>{{ person.get_full_name|default:"Unrecorded" }}</dd>
-        <dt>Email</dt><dd>{{ person.email|default:"Unrecorded" }}</dd>
-        <dt>Department</dt><dd>{{ person.department|default:"Unassigned" }}</dd>
-    </dl>
-    <h2>Correct my details</h2>
-    {% if can_request %}
-        <p>Take your university identification to your department’s Registry to confirm the correction in person.</p>
-        {% if person.correction_requested_at %}
-            <p>Requested {{ person.correction_requested_at }}. Your request is with Registry.</p>
+    <div class="page-container">
+        <h1>My profile</h1>
+        <dl>
+            <dt>University code</dt><dd>{{ person.username }}</dd>
+            <dt>Name</dt><dd>{{ person.get_full_name|default:"Unrecorded" }}</dd>
+            <dt>Email</dt><dd>{{ person.email|default:"Unrecorded" }}</dd>
+            <dt>Department</dt><dd>{{ person.department|default:"Unassigned" }}</dd>
+        </dl>
+        <h2>Correct my details</h2>
+        {% if can_request %}
+            <p>Take your university identification to your department’s Registry to confirm the correction in person.</p>
+            {% if person.correction_requested_at %}
+                <p>Requested {{ person.correction_requested_at }}. Your request is with Registry.</p>
+            {% else %}
+                <form method="post">
+                    {% csrf_token %}
+                    <button>Request a correction</button>
+                </form>
+            {% endif %}
         {% else %}
-            <form method="post">
-                {% csrf_token %}
-                <button>Request a correction</button>
-            </form>
+            <p>Contact the university registry in person with your university identification. Registry can refer your request to the authorised records officer.</p>
         {% endif %}
-    {% else %}
-        <p>Contact the university registry in person with your university identification. Registry can refer your request to the authorised records officer.</p>
-    {% endif %}
+    </div>
 {% endblock %}

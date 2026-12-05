@@ -1,15 +1,15 @@
 from functools import wraps
 
-from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from ..events import record
 from ..forms import AccountForm, CourseForm, OfferingForm, ScopeForm, StaffForm
-from ..models import Account, Audit, Course, Department, Membership, Offering
+from ..models import Account, Audit, Course, Membership, Offering
 
 
 def registry_access(view):
@@ -32,21 +32,25 @@ def registry(request):
 @registry_access
 def create_record(request, kind):
     user = request.user
-    if kind == "course" and not user.department_manager:
+    if not user.department_manager:
         raise PermissionDenied
     form_type = AccountForm if kind == "account" else CourseForm
     form = form_type(request.POST if request.method == "POST" else None)
-    if kind == "account" and user.administrator:
-        form.fields["department"] = forms.ModelChoiceField(Department.objects.all())
     if form.is_valid():
         obj = form.save(commit=False)
-        obj.department = form.cleaned_data.get("department", user.department)
+        obj.department = user.department
         if kind == "account":
             obj.set_unusable_password()
         obj.save()
         record(user, kind + ".created", obj)
         return redirect("registry")
-    return render(request, "lms/form.html", {"form": form, "title": "Create " + kind})
+    if kind == "account":
+        return render(request, "auth/register.html", {
+            "form": form, "account_title": "Create an account",
+            "fields_template": "lms/bound_fields.html", "button_label": "Create account",
+            "cancel_url": reverse("registry"),
+        })
+    return render(request, "lms/form.html", {"form": form, "title": "Create course"})
 
 
 @registry_access
@@ -66,18 +70,22 @@ def offering(request):
 
 
 @registry_access
-def membership(request):
+def membership(request, read_only=False):
     user = request.user
     form = ScopeForm(request.POST if request.method == "POST" else None)
     people = Account.objects.exclude(pk=user.pk)
     offerings = Offering.objects.all()
-    if not user.administrator:
+    if read_only:
+        if not user.administrator:
+            raise PermissionDenied
+        roles = [Membership.EXAMINER, Membership.SUMMARY]
+    else:
+        if not user.department_manager:
+            raise PermissionDenied
         people = people.filter(department=user.department)
         offerings = offerings.filter(course__department=user.department)
-        form.fields["role"].choices = [
-            (Membership.STUDENT, "Student"),
-            (Membership.TEACHER, "Teacher"),
-        ]
+        roles = [Membership.STUDENT, Membership.TEACHER]
+    form.fields["role"].choices = [(role, role.title()) for role in roles]
     form.fields["account"].queryset = people
     form.fields["offering"].queryset = offerings
     if form.is_valid():
@@ -99,9 +107,8 @@ def membership(request):
                 data["offering"],
             )
         return redirect("registry")
-    return render(
-        request, "lms/form.html", {"form": form, "title": "Manage course access"}
-    )
+    title = "Manage read-only course access" if read_only else "Manage course access"
+    return render(request, "lms/form.html", {"form": form, "title": title})
 
 
 @registry_access

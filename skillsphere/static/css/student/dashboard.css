@@ -1,0 +1,24 @@
+.course-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .9rem 1.1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: #f8fafc;
+    color: var(--link-color);
+    font-weight: 600;
+    text-decoration: none;
+}
+.course-link::after {
+    content: "";
+    flex: none;
+    width: .5rem;
+    height: .5rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+.course-link:hover { background: var(--tint); border-color: #a7bdcf; }
+.course-link:active { background: #dce9f3; }

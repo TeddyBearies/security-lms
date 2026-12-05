@@ -1,26 +1,22 @@
-{% extends "lms/base.html" %}
+{% extends "layouts/site.html" %}
+{% block title %}Academic registry{% endblock %}
 {% block content %}
-    <h1>Academic registry</h1>
-    <ul>
-        <li>
-            <a href="{% url 'registry_accounts' %}">Create an account</a>
-        </li>
-        {% if user.department_manager %}
-            <li><a href="{% url 'corrections' %}">Correct accounts and courses</a></li>
-            <li>
-                <a href="{% url 'registry_courses' %}">Create a course</a>
-            </li>
-            <li>
-                <a href="{% url 'registry_offerings' %}">Open a course section</a>
-            </li>
-        {% endif %}
-        <li>
-            <a href="{% url 'registry_membership' %}">Manage course access</a>
-        </li>
-        {% if user.administrator %}
-            <li>
-                <a href="{% url 'registry_staff' %}">Manage staff access</a>
-            </li>
-        {% endif %}
-    </ul>
+    <div class="page-container">
+        <h1>Academic registry</h1>
+        <ul>
+            {% if user.department_manager %}
+                <li><a href="{% url 'registry_accounts' %}">Create an account</a></li>
+                <li><a href="{% url 'corrections' %}">Correct accounts and courses</a></li>
+                <li><a href="{% url 'registry_courses' %}">Create a course</a></li>
+                <li><a href="{% url 'registry_offerings' %}">Open a course section</a></li>
+                <li><a href="{% url 'registry_membership' %}">Manage course access</a></li>
+            {% endif %}
+            {% if user.administrator %}
+                <li><a href="{% url 'registry_read_only' %}">Manage read-only course access</a></li>
+                <li>
+                    <a href="{% url 'registry_staff' %}">Manage staff access</a>
+                </li>
+            {% endif %}
+        </ul>
+    </div>
 {% endblock %}

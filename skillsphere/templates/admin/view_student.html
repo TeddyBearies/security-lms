@@ -1,0 +1,74 @@
+{% extends 'layouts/admin.html' %}
+
+{% block title %}Student Details: {{ student.FName }} {{ student.LName }}{% endblock %}
+
+{% block content %}
+
+<h2 class="page-title">Student Details</h2>
+
+{% if student %}
+    <div class="student-details-box">
+        <h3>{{ student.FName }} {{ student.MName if student.MName }} {{ student.LName }}</h3>
+        <p><strong>Student ID:</strong> {{ student.StudentID }}</p>
+        <p><strong>Email:</strong> {{ student.Email }}</p>
+        <p><strong>Joined:</strong> {{ student.JoinDate.strftime('%Y-%m-%d %H:%M') if student.JoinDate else 'N/A' }}</p>
+        <div class="action-links">
+             <a href="{{ url_for('admin_edit_student', student_id=student.StudentID) }}" class="btn btn-sm btn-warning">Edit Details</a>
+
+        </div>
+    </div>
+
+    <div class="enrollment-section">
+        <h4>Current Enrollments</h4>
+        {% if enrollments %}
+            <ul class="enrollment-list">
+            {% for enrollment in enrollments %}
+                <li>
+                    <span>
+
+                        <a href="{{ url_for('admin_manage_modules', course_id=enrollment.CourseID) }}">{{ enrollment.Title }}</a>
+                        <small> (Enrolled: {{ enrollment.EnrollmentDate.strftime('%Y-%m-%d') if enrollment.EnrollmentDate else 'N/A' }})</small>
+                    </span>
+
+                    <form action="{{ url_for('admin_unenroll_student', student_id=student.StudentID, course_id=enrollment.CourseID) }}" method="POST">
+
+                         <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Unenroll student from {{ enrollment.Title }}?');">Unenroll</button>
+                     </form>
+                </li>
+            {% endfor %}
+            </ul>
+        {% else %}
+            <p>This student is not currently enrolled in any courses.</p>
+        {% endif %}
+
+        <form action="{{ url_for('admin_enroll_student', student_id=student.StudentID) }}" method="POST" class="enrollment-form styled-form">
+
+             <h5>Enroll in New Course</h5>
+             <div class="form-group">
+                 <label for="course_id">Select Course:</label>
+                 <select id="course_id" name="course_id" class="form-control" required>
+                     <option value="">-- Choose a course --</option>
+                     {% for course in available_courses %}
+                        <option value="{{ course.CourseID }}">{{ course.Title }}</option>
+                     {% else %}
+                        <option value="" disabled>No other courses available to enroll in.</option>
+                     {% endfor %}
+                 </select>
+                 <button type="submit" class="btn btn-success btn-sm" {% if not available_courses %}disabled{% endif %}>Enroll Student</button>
+             </div>
+              {% if not available_courses and enrollments %}
+                <small class="form-text text-muted">Student is already enrolled in all available courses.</small>
+             {% elif not available_courses and not enrollments %}
+                 <small class="form-text text-muted">No courses have been created in the system yet.</small>
+             {% endif %}
+        </form>
+
+    </div>
+
+{% else %}
+    <div class="alert alert-danger">Student details could not be loaded.</div>
+{% endif %}
+
+<p class="return-link"><a href="{{ url_for('admin_manage_students') }}" class="btn btn-secondary">← Back to Student List</a></p>
+
+{% endblock %}

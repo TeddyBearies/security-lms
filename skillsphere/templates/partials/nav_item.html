@@ -1,0 +1,6 @@
+{% macro nav_item(endpoint, label, in_section=false) -%}
+    <li>
+        <a href="{{ url_for(endpoint) }}" class="nav-link"
+           {% if request.endpoint == endpoint %}aria-current="page"{% elif in_section %}aria-current="location"{% endif %}>{{ label }}</a>
+    </li>
+{%- endmacro %}

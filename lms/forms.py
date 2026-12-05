@@ -6,18 +6,34 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from .models import Account, Assignment, Content, Course, Grade, Membership, Offering
 
 
-class ContentForm(forms.ModelForm):
+class SectionForm(forms.ModelForm):
+    def __init__(self, *args, offering, **kwargs):
+        super().__init__(*args, **kwargs)
+        # A teacher may choose only a module in the section they are editing.
+        self.fields["module"].queryset = offering.coursemodule_set.all()
+        self.fields["module"].empty_label = "Whole section"
+
+
+class ContentForm(SectionForm):
     attachment = forms.FileField(required=False, help_text="Optional PDF, up to 5 MiB.")
 
     class Meta:
         model = Content
-        fields = ["kind", "title", "body", "attachment", "published"]
+        fields = ["module", "kind", "title", "body", "external_url", "attachment", "published"]
+        labels = {"external_url": "Reviewed HTTPS link"}
+        help_texts = {"published": "Publish after checking the text, link and any attachment."}
+
+    def clean(self):
+        data = super().clean()
+        if not (data.get("body") or data.get("external_url") or data.get("attachment") or self.instance.document_id):
+            raise forms.ValidationError("Add some text, a reviewed link or a PDF.")
+        return data
 
 
-class AssignmentForm(forms.ModelForm):
+class AssignmentForm(SectionForm):
     class Meta:
         model = Assignment
-        fields = ["title", "instructions", "deadline", "maximum"]
+        fields = ["module", "title", "instructions", "deadline", "maximum"]
         widgets = {
             "deadline": forms.DateTimeInput(
                 format="%Y-%m-%dT%H:%M:%S", attrs={"type": "datetime-local", "step": 1}

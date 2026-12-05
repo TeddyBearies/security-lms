@@ -1,0 +1,41 @@
+{% extends 'layouts/site.html' %}
+
+{% block title %}Login{% endblock %}
+
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/archive/login.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="form-container">
+    <h1>Login</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true, category_filter=['danger']) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}" role="alert">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('login') }}" class="styled-form">
+
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" required class="form-control" value="{{ request.form.email if request.method == 'POST' else '' }}">
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required class="form-control">
+        </div>
+        <button type="submit" class="btn btn-primary btn-submit">Login</button>
+
+        <p class="below-form-link">
+            Don't have an account? <a href="{{ url_for('register') }}">Register here</a>.
+        </p>
+    </form>
+</div>
+{% endblock %}

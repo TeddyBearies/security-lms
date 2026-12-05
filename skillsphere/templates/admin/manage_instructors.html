@@ -1,0 +1,83 @@
+{% extends 'layouts/admin.html' %}
+
+{% block title %}Manage Instructors{% endblock %}
+
+{% block content %}
+<h2 class="page-title">Manage Instructors</h2>
+
+<h3>Existing Instructors</h3>
+{% if instructors %}
+<div class="table-scroll" role="region" aria-label="Existing Instructors" tabindex="0">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>First Name</th>
+                <th>Last Name</th>
+                <th>Email</th>
+                <th>Expertise</th>
+                <th>Hire Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for instructor in instructors %}
+            <tr>
+                <td>{{ instructor.InstructorID }}</td>
+                <td>{{ instructor.FName }}</td>
+                <td>{{ instructor.LName }}</td>
+                <td>{{ instructor.Email }}</td>
+                <td>{{ instructor.Expertise or '--' }}</td>
+                <td>{{ instructor.HireDate.strftime('%Y-%m-%d') if instructor.HireDate else 'N/A' }}</td>
+                <td class="action-links">
+
+                     <a href="{{ url_for('admin_view_instructor', instructor_id=instructor.InstructorID) }}" class="btn btn-sm btn-info">View/Assign Courses</a>
+                     <a href="{{ url_for('admin_edit_instructor', instructor_id=instructor.InstructorID) }}" class="btn btn-sm btn-warning">Edit Details</a>
+
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">No instructors found in the system yet.</div>
+{% endif %}
+
+<div class="add-form">
+    <h3>Add New Instructor</h3>
+    <form method="POST" action="{{ url_for('admin_manage_instructors') }}" class="styled-form">
+
+         <div class="form-group">
+            <label for="FName">First Name</label>
+            <input type="text" id="FName" name="FName" class="form-control" required value="{{ request.form.FName if request.method == 'POST' else '' }}">
+        </div>
+         <div class="form-group">
+            <label for="MName">Middle Name (Optional)</label>
+            <input type="text" id="MName" name="MName" class="form-control" value="{{ request.form.MName if request.method == 'POST' else '' }}">
+        </div>
+        <div class="form-group">
+            <label for="LName">Last Name</label>
+            <input type="text" id="LName" name="LName" class="form-control" required value="{{ request.form.LName if request.method == 'POST' else '' }}">
+        </div>
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" class="form-control" required value="{{ request.form.email if request.method == 'POST' else '' }}">
+        </div>
+         <div class="form-group">
+            <label for="Expertise">Expertise (Optional)</label>
+            <input type="text" id="Expertise" name="Expertise" class="form-control" value="{{ request.form.Expertise if request.method == 'POST' else '' }}">
+        </div>
+        <div class="form-group">
+            <label for="password">Initial Password</label>
+            <input type="password" id="password" name="password" class="form-control" required>
+            <small class="form-text text-muted">Set an initial password for the instructor.</small>
+        </div>
+        <div class="form-group">
+            <label for="HireDate">Hire Date</label>
+            <input type="date" id="HireDate" name="HireDate" class="form-control" required value="{{ request.form.HireDate if request.method == 'POST' else '' }}">
+        </div>
+        <button type="submit" class="btn btn-success btn-submit"><i class="fas fa-plus"></i> Add Instructor</button>
+    </form>
+</div>
+{% endblock %}

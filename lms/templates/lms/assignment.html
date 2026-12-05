@@ -1,36 +1,39 @@
-{% extends "lms/base.html" %}
+{% extends "layouts/site.html" %}
+{% block title %}{{ item.title }}{% endblock %}
 {% block content %}
-    <a href="{% url 'course' item.offering_id %}">{{ item.offering }}</a>
-    <h1>{{ item.title }}</h1>
-    <small>Due {{ item.deadline }} · {{ item.maximum }} marks</small>
-    <p>{{ item.instructions|linebreaksbr }}</p>
-    {% if teacher %}
-        <a href="{% url 'assignment_edit' item.pk %}">Edit assignment</a>
-    {% endif %}
-    {% if form %}
-        <h2>Submit your work</h2>
-        {% include "lms/fields.html" with button="Submit PDF" %}
-    {% endif %}
-    <h2>Submitted work</h2>
-    {% for s in work %}
-        <article>
-            <h3>{{ s.student.get_full_name|default:s.student.username }}</h3>
-            <p>Received {{ s.updated }} · <a href="{% url 'work_file' s.pk %}">Download submission</a>
-            </p>
-            {% if s.visible_grade %}
-                <strong>{{ s.visible_grade.mark }} / {{ item.maximum }}</strong>
-                <p>{{ s.visible_grade.feedback }}</p>
-                {% if not s.visible_grade.published %}
-                    <small>Draft mark</small>
+    <div class="page-container">
+        <a href="{% url 'course' item.offering_id %}">{{ item.offering }}</a>
+        <h1>{{ item.title }}</h1>
+        <small>Due {{ item.deadline }} · {{ item.maximum }} marks</small>
+        <p>{{ item.instructions|linebreaksbr }}</p>
+        {% if teacher %}
+            <a href="{% url 'assignment_edit' item.pk %}">Edit assignment</a>
+        {% endif %}
+        {% if form %}
+            <h2>Submit your work</h2>
+            {% include "lms/fields.html" with button="Submit PDF" %}
+        {% endif %}
+        <h2>Submitted work</h2>
+        {% for s in work %}
+            <article>
+                <h3>{{ s.student.get_full_name|default:s.student.username }}</h3>
+                <p>Received {{ s.updated }} · <a href="{% url 'work_file' s.pk %}">Download submission</a>
+                </p>
+                {% if s.visible_grade %}
+                    <strong>{{ s.visible_grade.mark }} / {{ item.maximum }}</strong>
+                    <p>{{ s.visible_grade.feedback }}</p>
+                    {% if not s.visible_grade.published %}
+                        <small>Draft mark</small>
+                    {% endif %}
+                {% else %}
+                    <p>Awaiting published feedback.</p>
                 {% endif %}
-            {% else %}
-                <p>Awaiting published feedback.</p>
-            {% endif %}
-            {% if teacher and s.student_id != user.pk %}
-                <a href="{% url 'mark' s.pk %}">Mark submission</a>
-            {% endif %}
-        </article>
-    {% empty %}
-        <p>No submissions yet.</p>
-    {% endfor %}
+                {% if teacher and s.student_id != user.pk %}
+                    <a href="{% url 'mark' s.pk %}">Mark submission</a>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p>No submissions yet.</p>
+        {% endfor %}
+    </div>
 {% endblock %}

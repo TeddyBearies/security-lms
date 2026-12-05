@@ -1,0 +1,16 @@
+{% extends 'layouts/site.html' %}
+
+{% block title %}{{ lesson.title }}{% endblock %}
+
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/archive/lesson.css') }}">
+{% endblock %}
+
+{% block content %}
+
+    <div class="lesson-detail">
+        <h1>{{ lesson.title }}</h1>
+        <p>{{ lesson.content }}</p>
+        <p><a href="{{ url_for('course', course_id=course_id) }}">Back to Course</a></p>
+    </div>
+{% endblock %}

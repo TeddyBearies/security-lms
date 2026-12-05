@@ -1,0 +1,72 @@
+.course-description { max-width: 70ch; margin-top: .5rem; }
+.module-card {
+    margin-top: .7rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: white;
+}
+.module-card[open] { border-color: #afc3d4; }
+.module-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .95rem 1.2rem;
+    border-radius: 7px;
+    background: #f6f9fb;
+    color: var(--link-color);
+    font-size: 1.05rem;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+.module-header h3 { margin: 0; font: inherit; letter-spacing: inherit; }
+.module-header::-webkit-details-marker { display: none; }
+.module-header::after {
+    content: "";
+    flex: none;
+    width: .55rem;
+    height: .55rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+.module-card[open] > .module-header { background: var(--tint); border-radius: 7px 7px 0 0; }
+.module-card[open] > .module-header::after { transform: rotate(225deg); }
+.module-header:hover, .module-card[open] > .module-header:hover { background: #e3edf5; }
+.module-header:active, .module-card[open] > .module-header:active { background: #d6e5f0; }
+.module-header:focus-visible { outline-offset: -3px; }
+.module-content { padding: 1.15rem; border-top: 1px solid var(--border-color); }
+.module-content > p { color: var(--secondary-color); }
+.content-list { list-style: none; margin: 0; padding: 0; }
+.content-item + .content-item { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color); }
+.content-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .65rem; }
+.content-type-badge {
+    padding: .12rem .5rem;
+    border-radius: 4px;
+    background: var(--tint);
+    color: #36536c;
+    font-size: .8125rem;
+    font-weight: 600;
+}
+.content-title { flex: 1 1 12rem; font-weight: 600; }
+.content-link, .back-link { font-size: .9375rem; }
+.content-text-body {
+    margin-top: .65rem;
+    padding: .8rem 1rem;
+    border-left: 3px solid #b9ccdc;
+    background: #f7f9fb;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 19rem;
+    overflow-y: auto;
+}
+
+@media (max-width: 32rem) {
+    .content-header {
+        display: grid;
+        grid-template-columns: fit-content(38%) minmax(0, 1fr);
+    }
+    .content-type-badge { justify-self: start; overflow-wrap: anywhere; }
+    .content-link { grid-column: 2; justify-self: start; }
+}

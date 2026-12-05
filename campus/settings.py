@@ -35,11 +35,12 @@ ROOT_URLCONF = "campus.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "lms" / "templates"],
+        "DIRS": [BASE_DIR / "lms" / "templates", BASE_DIR / "skillsphere" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "lms.layout.site_layout",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
             ]
@@ -103,6 +104,7 @@ USE_TZ = True
 TIME_ZONE = "Africa/Cairo"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 STATIC_URL = "/static/"
+STATICFILES_DIRS = [("original", BASE_DIR / "skillsphere" / "static")]
 STATIC_ROOT = BASE_DIR / ".static"
 PRIVATE_ROOT = Path(os.getenv("CAMPUS_PRIVATE", BASE_DIR / ".private"))
 FILE_UPLOAD_PERMISSIONS = 0o600

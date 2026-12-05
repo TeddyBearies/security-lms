@@ -1,0 +1,19 @@
+.course-item {
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: #f8fafc;
+}
+.course-title { font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+.course-meta { margin: .25rem 0 .75rem; color: var(--secondary-color); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 44rem) {
+    .course-item {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: .25rem 1.25rem;
+    }
+    .course-meta { grid-column: 1; margin: 0; }
+    .course-actions { grid-column: 2; grid-row: 1 / span 2; }
+}

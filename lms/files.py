@@ -24,6 +24,8 @@ def store_pdf(user, upload, replacing=None):
     if upload.size > MAX_FILE or used + upload.size > QUOTA:
         raise ValidationError("The PDF exceeds the file or account storage limit.")
     data = upload.read(MAX_FILE + 1)
+    if len(data) > MAX_FILE or used + len(data) > QUOTA:
+        raise ValidationError("The PDF exceeds the file or account storage limit.")
     if not data.startswith(b"%PDF-") or not data.rstrip().endswith(b"%%EOF"):
         raise ValidationError("Choose a PDF document.")
     try:

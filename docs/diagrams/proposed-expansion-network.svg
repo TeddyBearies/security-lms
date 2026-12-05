@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="600" fill="#f8fafc" rx="12"/>
+  <rect x="860" y="18" width="236" height="30" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="978" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">PROPOSED FUTURE STATE ONLY</text>
+
+  <text x="32" y="40" font-size="20" font-weight="700" fill="#0f172a">Proposed University Data-Centre Expansion &amp; Hybrid Cloud Architecture</text>
+  <text x="32" y="62" font-size="12" fill="#475569">Recommended Institutional Network (Not Yet Installed) · Egypt Residency for Student PII · 1 TB Encrypted Storage · Non-Critical Cloud Separation</text>
+
+  <!-- Zone 1: Campus Users & Approved VPN -->
+  <rect x="24" y="86" width="190" height="486" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="38" y="110" font-size="11.5" font-weight="700" fill="#1e40af">ZONE A: CAMPUS USER VLAN</text>
+  <rect x="40" y="136" width="158" height="92" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="119" y="160" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Students &amp; Teaching</text>
+  <text x="119" y="179" text-anchor="middle" font-size="10.5" fill="#475569">Approved Campus LAN</text>
+  <text x="119" y="195" text-anchor="middle" font-size="10" fill="#475569">HTTPS 443 Only</text>
+  <text x="119" y="211" text-anchor="middle" font-size="10" fill="#475569">No SSH / No DB Access</text>
+
+  <rect x="40" y="256" width="158" height="92" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="119" y="280" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Off-Campus Staff</text>
+  <text x="119" y="299" text-anchor="middle" font-size="10.5" fill="#475569">University VPN (MFA)</text>
+  <text x="119" y="315" text-anchor="middle" font-size="10" fill="#475569">Authorised Subnet Only</text>
+  <text x="119" y="331" text-anchor="middle" font-size="10" fill="#475569">Remote Marking Policy</text>
+
+  <rect x="40" y="394" width="158" height="150" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="119" y="418" text-anchor="middle" font-size="12" font-weight="700" fill="#854d0e">Management VLAN</text>
+  <text x="119" y="438" text-anchor="middle" font-size="10" fill="#713f12">MFA SSH Bastion / Jump</text>
+  <text x="119" y="454" text-anchor="middle" font-size="10" fill="#713f12">Named IT Operators Only</text>
+  <text x="119" y="470" text-anchor="middle" font-size="10" fill="#713f12">campusshield-recovery</text>
+  <text x="119" y="486" text-anchor="middle" font-size="10" fill="#713f12">Hardware FIDO2 / SSH CA</text>
+  <text x="119" y="504" text-anchor="middle" font-size="10" fill="#713f12">Separate from User VLAN</text>
+  <text x="119" y="520" text-anchor="middle" font-size="10" fill="#713f12">Centralised Audit Log</text>
+
+  <!-- Core Firewall -->
+  <rect x="234" y="136" width="52" height="408" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text x="260" y="340" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b" transform="rotate(-90 260 340)">CAMPUS FIREWALL · DENY BY DEFAULT</text>
+
+  <!-- Zone 2: On-Premise Egypt Data Centre -->
+  <rect x="308" y="86" width="520" height="486" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="322" y="110" font-size="11.5" font-weight="700" fill="#166534">ZONE B: ON-PREMISE UNIVERSITY DATA CENTRE (EGYPT · BADGE + UPS + HVAC)</text>
+
+  <!-- DMZ -->
+  <rect x="326" y="128" width="484" height="96" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+  <text x="342" y="150" font-size="12" font-weight="700" fill="#166534">Web DMZ VLAN</text>
+  <text x="342" y="170" font-size="11" fill="#0f172a">Apache2 Reverse Proxy + TLS 1.3 (Internal CA) + ModSecurity / OWASP CRS</text>
+  <text x="342" y="188" font-size="10" fill="#475569">• Strict HSTS, CSP, no-store, rate limiting · Only TCP 443 exposed to Campus User VLAN</text>
+  <text x="342" y="204" font-size="10" fill="#475569">• Forwards validated HTTP strictly to private App VLAN (no direct DB or storage reachability)</text>
+
+  <!-- App & DB Zone -->
+  <rect x="326" y="244" width="484" height="156" rx="8" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="342" y="266" font-size="12" font-weight="700" fill="#0369a1">Private Application, Database &amp; 1 TB Encrypted Storage VLAN</text>
+
+  <rect x="342" y="280" width="218" height="104" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="451" y="302" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Django + Gunicorn + ClamAV</text>
+  <text x="451" y="320" text-anchor="middle" font-size="10" fill="#334155">• Argon2id + Staff MFA (FIDO2 roadmap)</text>
+  <text x="451" y="336" text-anchor="middle" font-size="10" fill="#334155">• Scoped RBAC &amp; ownership checks</text>
+  <text x="451" y="352" text-anchor="middle" font-size="10" fill="#334155">• Institutional SSO (OIDC/SAML) option</text>
+  <text x="451" y="368" text-anchor="middle" font-size="10" fill="#334155">• SIEM / journald log forwarding</text>
+
+  <rect x="576" y="280" width="218" height="104" rx="6" fill="#eef2ff" stroke="#4338ca" stroke-width="1.2"/>
+  <text x="685" y="302" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">PostgreSQL + 1 TB Encrypted SAN</text>
+  <text x="685" y="320" text-anchor="middle" font-size="10" fill="#334155">• LUKS2 / AES-256 encrypted volumes</text>
+  <text x="685" y="336" text-anchor="middle" font-size="10" fill="#334155">• Separated migration vs runtime roles</text>
+  <text x="685" y="352" text-anchor="middle" font-size="10" fill="#334155">• Append-only audit table + SHA-256</text>
+  <text x="685" y="368" text-anchor="middle" font-size="10" fill="#334155">• 75%/85% capacity alerts + term archive</text>
+
+  <!-- 3-2-1-1-0 Backup Vault -->
+  <rect x="326" y="422" width="484" height="130" rx="8" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="342" y="446" font-size="12" font-weight="700" fill="#5b21b6">Isolated Backup &amp; Continuity Zone (3-2-1-1-0 Target · Egypt)</text>
+  <text x="342" y="468" font-size="10.5" fill="#334155">• Pull-only encrypted restic server (LMS hosts have zero write/delete permissions to backup vault)</text>
+  <text x="342" y="486" font-size="10.5" fill="#334155">• Copy 1: Live 1 TB RAID · Copy 2: Local Immutable/WORM Vault · Copy 3: Off-site Campus Vault (Egypt)</text>
+  <text x="342" y="504" font-size="10.5" fill="#334155">• Recovery key sealed under dual custody · Quarterly isolated restore drills (RPO ≤ 24h / RTO ≤ 30m)</text>
+  <text x="342" y="522" font-size="10.5" fill="#334155">• Post-restore retention check enforces Registry deletion &amp; Law 151/2020 erasure decisions</text>
+
+  <!-- Zone 3: Proposed Non-Critical Cloud Workload -->
+  <rect x="852" y="86" width="244" height="486" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="866" y="110" font-size="11.5" font-weight="700" fill="#92400e">ZONE C: PROPOSED CLOUD</text>
+  <text x="866" y="126" font-size="10" font-weight="600" fill="#b45309">(NON-CRITICAL WORKLOAD ONLY)</text>
+
+  <rect x="868" y="148" width="212" height="154" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+  <text x="974" y="172" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Public Course Catalogue</text>
+  <text x="974" y="191" text-anchor="middle" font-size="10.5" fill="#92400e">Static / CDN + Read-Only API</text>
+  <text x="974" y="211" text-anchor="middle" font-size="10" fill="#475569">• Public syllabi &amp; course codes only</text>
+  <text x="974" y="227" text-anchor="middle" font-size="10" fill="#475569">• One-way publish from campus</text>
+  <text x="974" y="243" text-anchor="middle" font-size="10" fill="#475569">• Least-privilege IAM + short tokens</text>
+  <text x="974" y="259" text-anchor="middle" font-size="10" fill="#475569">• API rate limiting &amp; WAF edge</text>
+  <text x="974" y="275" text-anchor="middle" font-size="10" fill="#475569">• Cloud outage never breaks LMS</text>
+
+  <rect x="868" y="330" width="212" height="222" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="974" y="354" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">Strict Cloud Boundary Rules</text>
+  <text x="974" y="376" text-anchor="middle" font-size="10" font-weight="700" fill="#7f1d1d">NEVER STORED IN CLOUD:</text>
+  <text x="974" y="394" text-anchor="middle" font-size="10" fill="#7f1d1d">✗ Student PII or university codes</text>
+  <text x="974" y="410" text-anchor="middle" font-size="10" fill="#7f1d1d">✗ Coursework PDF submissions</text>
+  <text x="974" y="426" text-anchor="middle" font-size="10" fill="#7f1d1d">✗ Marks, feedback or drafts</text>
+  <text x="974" y="442" text-anchor="middle" font-size="10" fill="#7f1d1d">✗ Audit logs or staff credentials</text>
+  <text x="974" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#1e3a8a">Shared Responsibility:</text>
+  <text x="974" y="484" text-anchor="middle" font-size="9.5" fill="#334155">Provider: Cloud physical/infra/CDN</text>
+  <text x="974" y="499" text-anchor="middle" font-size="9.5" fill="#334155">University: IAM, API keys, data</text>
+  <text x="974" y="514" text-anchor="middle" font-size="9.5" fill="#334155">classification &amp; zero-PII review</text>
+  <text x="974" y="532" text-anchor="middle" font-size="9.5" fill="#334155">Requires DPO &amp; IT sign-off</text>
+
+  <!-- Arrows -->
+  <line x1="198" y1="182" x2="232" y2="182" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="198" y1="302" x2="232" y2="302" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="198" y1="468" x2="232" y2="468" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+
+  <line x1="286" y1="176" x2="324" y2="176" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="286" y1="332" x2="324" y2="332" stroke="#334155" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <line x1="568" y1="224" x2="568" y2="242" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="560" y1="332" x2="574" y2="332" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="685" y1="400" x2="685" y2="420" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr)"/>
+
+  <path d="M 810 176 L 866 176" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr-amber)"/>
+  <text x="838" y="166" text-anchor="middle" font-size="9" font-weight="600" fill="#b45309">Public only</text>
+</svg>

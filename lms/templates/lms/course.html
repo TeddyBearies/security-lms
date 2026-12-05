@@ -1,37 +1,11 @@
-{% extends "lms/base.html" %}
-{% block content %}
-    <small>{{ offering.course.code }} · {{ offering.section }}</small>
-    <h1>{{ offering.course.title }}</h1>
-    {% if offering.course.description %}
-        <p>{{ offering.course.description|linebreaksbr }}</p>
+{% extends "student/course.html" %}
+
+{% block course_tools %}
+    <p>{{ offering.section }} · {{ enrolled }} enrolled
+        {% if show_roster %} · <a href="{% url 'roster' offering.pk %}">View roster</a>{% endif %}
+    </p>
+    {% if teacher %}
+        <a class="btn btn-secondary" href="{% url 'content_add' offering.pk %}">Add course content</a>
+        <a class="btn btn-primary" href="{% url 'assignment_add' offering.pk %}">Create assignment</a>
     {% endif %}
-    <p>{{ enrolled }} enrolled {% if show_roster %}· <a href="{% url 'roster' offering.pk %}">View roster</a>
-{% endif %}
-</p>
-{% if teacher %}
-    <a class="button"
-       href="{% url 'content_add' offering.pk %}">Add course content</a> <a class="button"
-                                                                            href="{% url 'assignment_add' offering.pk %}">Create assignment</a>
-{% endif %}
-{% for c in contents %}
-    <article>
-        <small>{{ c.get_kind_display }}{% if not c.published %} · Draft{% endif %}</small>
-        <h2>{{ c.title }}</h2>
-        <p>{{ c.body|linebreaksbr }}</p>
-        {% if teacher %}
-            <a href="{% url 'content_edit' c.pk %}">Edit content</a>
-        {% endif %}
-        {% if c.document_id %}
-            <a href="{% url 'material_file' c.pk %}">Download PDF</a>
-        {% endif %}
-    </article>
-{% endfor %}
-{% for a in assignments %}
-    <article>
-        <small>Assignment · Due {{ a.deadline }}</small>
-        <h2>
-            <a href="{% url 'assignment' a.pk %}">{{ a.title }}</a>
-        </h2>
-    </article>
-{% endfor %}
 {% endblock %}

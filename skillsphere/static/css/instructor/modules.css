@@ -1,0 +1,14 @@
+.module-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem 1rem;
+    padding-block: .9rem;
+    border-bottom: 1px solid var(--border-color);
+}
+.module-item:first-child { border-top: 1px solid var(--border-color); }
+.module-item span { font-weight: 550; }
+.roster-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.roster-fields label { flex-basis: 100%; margin: 0; }
+.roster-fields select { width: auto; max-width: 100%; }

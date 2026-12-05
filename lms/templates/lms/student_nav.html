@@ -1,0 +1,17 @@
+<li><a class="nav-link" href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>{% if user.is_authenticated %}Dashboard{% else %}Home{% endif %}</a></li>
+<li><a class="nav-link" href="{% url 'help' %}">Account help</a></li>
+{% if user.is_authenticated %}
+    <li><a class="nav-link" href="{% url 'profile' %}">My profile</a></li>
+    {% if user.department_manager or user.administrator %}
+        <li><a class="nav-link" href="{% url 'registry' %}">Registry</a></li>
+    {% endif %}
+    {% if user.audit_reader or user.administrator %}
+        <li><a class="nav-link" href="{% url 'audit' %}">Audit</a></li>
+    {% endif %}
+    <li>
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="nav-link" type="submit">Sign out</button>
+        </form>
+    </li>
+{% endif %}

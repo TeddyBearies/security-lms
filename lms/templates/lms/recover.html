@@ -1,9 +1,10 @@
-{% extends "lms/base.html" %}
-{% block content %}
-    <h1>Set your password</h1>
+{% extends "auth/register.html" %}
+{% block title %}Set your password{% endblock %}
+{% block account_heading %}Set your password{% endblock %}
+{% block account_form %}
     {% if validlink %}
-        {% include "lms/fields.html" %}
+        {% include "partials/account_form.html" with fields_template="lms/bound_fields.html" button_label="Set password" %}
     {% else %}
-        <p>This recovery link is invalid or expired. Contact the registry.</p>
+        <p>This recovery link is invalid or expired. <a href="{% url 'help' %}">Contact Registry</a>.</p>
     {% endif %}
 {% endblock %}

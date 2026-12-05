@@ -1,0 +1,41 @@
+{% extends 'layouts/admin.html' %}
+
+{% block title %}Edit Instructor: {{ instructor.FName }} {{ instructor.LName }}{% endblock %}
+
+{% block content %}
+
+<div class="form-container">
+    <h2 class="page-title">Edit Instructor Details: {{ instructor.FName }} {{ instructor.LName }} (ID: {{ instructor.InstructorID }})</h2>
+
+    <form method="POST" action="{{ url_for('admin_edit_instructor', instructor_id=instructor.InstructorID) }}" class="styled-form">
+
+         <div class="form-group">
+            <label for="FName">First Name</label>
+            <input type="text" id="FName" name="FName" class="form-control" required value="{{ instructor.FName }}">
+        </div>
+         <div class="form-group">
+            <label for="MName">Middle Name (Optional)</label>
+            <input type="text" id="MName" name="MName" class="form-control" value="{{ instructor.MName or '' }}">
+        </div>
+        <div class="form-group">
+            <label for="LName">Last Name</label>
+            <input type="text" id="LName" name="LName" class="form-control" required value="{{ instructor.LName }}">
+        </div>
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" class="form-control" required value="{{ instructor.Email }}">
+        </div>
+        <div class="form-group">
+            <label for="Expertise">Expertise (Optional)</label>
+            <input type="text" id="Expertise" name="Expertise" class="form-control" value="{{ instructor.Expertise or '' }}">
+        </div>
+         <div class="form-group">
+            <label for="HireDate">Hire Date</label>
+            <input type="date" id="HireDate" name="HireDate" class="form-control" required value="{{ instructor.HireDate.strftime('%Y-%m-%d') if instructor.HireDate else '' }}">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-submit">Save Changes</button>
+        <a href="{{ url_for('admin_manage_instructors') }}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

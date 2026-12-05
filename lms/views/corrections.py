@@ -3,6 +3,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.http import HttpResponseForbidden, HttpResponseNotFound
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
@@ -94,6 +95,14 @@ def correct(request, kind, pk):
     label = target.username if account_edit else target.code
     form = form_type(request.POST if request.method == "POST" else None, instance=target)
     context = {"title": f"Correct {kind} · {label}", "form": form}
+    template = "lms/form.html"
+    if account_edit:
+        template = "admin/edit_student.html"
+        context.update(
+            account_layout="layouts/site.html", account_title=context["title"],
+            fields_template="lms/bound_fields.html", button_label="Save changes",
+            cancel_url=reverse("corrections"),
+        )
     if form.is_valid():
         changed = [name for name in form.Meta.fields if name in form.changed_data]
         had_request = account_edit and target.correction_requested_at is not None
@@ -107,11 +116,13 @@ def correct(request, kind, pk):
                 ).exists():
                     raise
                 form.add_error("code", "A course already uses this code.")
-                return render(request, "lms/form.html", context)
+                return render(request, template, context)
             record(user, f"{kind}.corrected", target)
+        if account_edit and (changed or had_request):
+            record(user, "account.identity_verified", target)
         if had_request:
             target.correction_requested_at = None
             target.save(update_fields=["correction_requested_at"])
             record(user, "profile.correction_closed", target)
         return redirect("corrections")
-    return render(request, "lms/form.html", context)
+    return render(request, template, context)

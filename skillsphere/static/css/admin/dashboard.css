@@ -1,0 +1,23 @@
+.admin-card-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+.admin-card {
+    display: grid;
+    justify-items: center;
+    gap: .65rem;
+    padding: 1.6rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: #f7f9fb;
+    color: var(--link-color);
+    text-align: center;
+    text-decoration: none;
+}
+.admin-card:hover { background: var(--tint); border-color: #a7bdcf; }
+.admin-card:active { background: #dce9f3; }
+.admin-card .icon { display: grid; place-items: center; }
+.admin-card svg { width: 1.65rem; height: 1.65rem; fill: currentColor; }
+.admin-content .admin-card h3 { margin: 0; font-size: 1.025rem; }

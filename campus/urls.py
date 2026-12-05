@@ -74,6 +74,7 @@ urlpatterns = [
     ),
     path("registry/offerings/", registry.offering, name="registry_offerings"),
     path("registry/membership/", registry.membership, name="registry_membership"),
+    path("registry/read-only/", registry.membership, {"read_only": True}, name="registry_read_only"),
     path("registry/staff/", registry.staff, name="registry_staff"),
     path("audit/", registry.audit, name="audit"),
 ]

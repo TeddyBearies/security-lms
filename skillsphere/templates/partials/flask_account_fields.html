@@ -1,0 +1,6 @@
+{% for name, label, type, value, required in account_fields %}
+    <div class="form-group">
+        <label for="{{ name }}">{{ label }}</label>
+        <input type="{{ type }}" id="{{ name }}" name="{{ name }}" class="form-control" value="{{ value }}" {% if required %}required{% endif %}>
+    </div>
+{% endfor %}

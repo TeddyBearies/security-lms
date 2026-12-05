@@ -1,5 +1,5 @@
 from django.contrib.auth.models import AbstractUser
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, URLValidator
 from django.db import models
 from django.utils import timezone
 
@@ -80,6 +80,15 @@ class Membership(models.Model):
         ]
 
 
+class ImportedEnrolment(models.Model):
+    # Keep the original IDs so importing a second course finds the same learner.
+    source_enrolment_id = models.PositiveIntegerField(primary_key=True)
+    source_student_id = models.PositiveIntegerField(db_index=True)
+    source_course_id = models.PositiveIntegerField(db_index=True)
+    enrolled_on = models.DateField()
+    membership = models.OneToOneField(Membership, on_delete=models.PROTECT)
+
+
 class Document(models.Model):
     UNKNOWN, CLEAN = "unknown", "clean"
     owner = models.ForeignKey(Account, on_delete=models.PROTECT)
@@ -93,14 +102,30 @@ class Document(models.Model):
     created = models.DateTimeField(auto_now_add=True)
 
 
+class CourseModule(models.Model):
+    offering = models.ForeignKey(Offering, on_delete=models.CASCADE)
+    source_id = models.PositiveIntegerField()
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        unique_together = (("offering", "source_id"),)
+        ordering = ["source_id"]
+
+    def __str__(self):
+        return self.title
+
+
 class Content(models.Model):
+    module = models.ForeignKey(CourseModule, null=True, blank=True, on_delete=models.PROTECT)
+    external_url = models.URLField(blank=True, max_length=2048, validators=[URLValidator(schemes=["https"])])
     offering = models.ForeignKey(Offering, on_delete=models.CASCADE)
     kind = models.CharField(
         max_length=16,
         choices=[("material", "Material"), ("announcement", "Announcement")],
     )
     title = models.CharField(max_length=150)
-    body = models.TextField(max_length=10000)
+    body = models.TextField(max_length=10000, blank=True)
     published = models.BooleanField(default=False)
     document = models.ForeignKey(
         Document, null=True, blank=True, on_delete=models.PROTECT
@@ -108,6 +133,7 @@ class Content(models.Model):
 
 
 class Assignment(models.Model):
+    module = models.ForeignKey(CourseModule, null=True, blank=True, on_delete=models.PROTECT)
     offering = models.ForeignKey(Offering, on_delete=models.CASCADE)
     title = models.CharField(max_length=150)
     instructions = models.TextField(max_length=10000)

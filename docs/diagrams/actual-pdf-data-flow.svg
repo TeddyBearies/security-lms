@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="560" fill="#f8fafc" rx="12"/>
+  <text x="32" y="40" font-size="20" font-weight="700" fill="#0f172a">Actual Installed Data Flow: Private Coursework PDF (CampusShield Release Pilot)</text>
+  <text x="32" y="62" font-size="12" fill="#475569">Installed Controls Only · Single Local Ubuntu 24.04 LTS VM (Egypt) · Local PostgreSQL · Host-Pulled Encrypted T7 Backup</text>
+
+  <!-- Trust Boundary 1: Approved LAN -->
+  <rect x="24" y="84" width="210" height="444" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="38" y="108" font-size="12" font-weight="700" fill="#1d4ed8">TRUST BOUNDARY 1: APPROVED LAN</text>
+
+  <rect x="40" y="135" width="178" height="90" rx="8" fill="#ffffff" stroke="#1e40af" stroke-width="1.5"/>
+  <text x="129" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Enrolled Student / Teacher</text>
+  <text x="129" y="180" text-anchor="middle" font-size="11" fill="#334155">HTTPS Client (Browser)</text>
+  <text x="129" y="198" text-anchor="middle" font-size="10" fill="#475569">Trusts Internal CA Chain</text>
+  <text x="129" y="213" text-anchor="middle" font-size="10" fill="#475569">Session Cookie + CSRF Token</text>
+
+  <rect x="40" y="370" width="178" height="105" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="129" y="395" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">Denied / Unauthorised Paths</text>
+  <text x="129" y="415" text-anchor="middle" font-size="10" fill="#7f1d1d">• Peer student download → 404</text>
+  <text x="129" y="431" text-anchor="middle" font-size="10" fill="#7f1d1d">• Missing CSRF → 403</text>
+  <text x="129" y="447" text-anchor="middle" font-size="10" fill="#7f1d1d">• Late / bad PDF / AV fail → blocked</text>
+  <text x="129" y="463" text-anchor="middle" font-size="10" fill="#7f1d1d">• Tampered SHA-256 → 404 + Audit</text>
+
+  <!-- Trust Boundary 2: Ubuntu Guest VM -->
+  <rect x="258" y="84" width="590" height="444" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="272" y="108" font-size="12" font-weight="700" fill="#166534">TRUST BOUNDARY 2: UBUNTU 24.04 LTS VM (UFW ACTIVE · GUEST T7 SHARE DISABLED)</text>
+
+  <!-- Apache + ModSecurity -->
+  <rect x="276" y="130" width="166" height="104" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+  <text x="359" y="153" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Apache2 + TLS</text>
+  <text x="359" y="170" text-anchor="middle" font-size="11" fill="#166534">ModSecurity + OWASP CRS</text>
+  <text x="359" y="188" text-anchor="middle" font-size="10" fill="#475569">TCP 443 · Private Key (0600)</text>
+  <text x="359" y="203" text-anchor="middle" font-size="10" fill="#475569">HSTS · CSP · no-store</text>
+  <text x="359" y="218" text-anchor="middle" font-size="10" fill="#475569">Reverse proxy → 127.0.0.1:8100</text>
+
+  <!-- Gunicorn + Django -->
+  <rect x="468" y="130" width="182" height="104" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="559" y="153" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Gunicorn + Django 5.2</text>
+  <text x="559" y="170" text-anchor="middle" font-size="11" fill="#0f766e">systemd hardened (campusshield)</text>
+  <text x="559" y="188" text-anchor="middle" font-size="10" fill="#475569">Auth + Staff TOTP + Axes</text>
+  <text x="559" y="203" text-anchor="middle" font-size="10" fill="#475569">Role, Offering &amp; Deadline Policy</text>
+  <text x="559" y="218" text-anchor="middle" font-size="10" fill="#475569">5 MiB/file · 50 MiB/owner · %PDF</text>
+
+  <!-- ClamAV -->
+  <rect x="676" y="130" width="154" height="104" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="753" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">ClamAV Daemon</text>
+  <text x="753" y="172" text-anchor="middle" font-size="11" fill="#b45309">clamdscan --no-summary -</text>
+  <text x="753" y="190" text-anchor="middle" font-size="10" fill="#78350f">Streams bytes over stdin</text>
+  <text x="753" y="205" text-anchor="middle" font-size="10" fill="#78350f">30s timeout · no shell</text>
+  <text x="753" y="220" text-anchor="middle" font-size="10" font-weight="600" fill="#b91c1c">Fail-closed on reject/outage</text>
+
+  <!-- Private Storage -->
+  <rect x="276" y="292" width="256" height="112" rx="8" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="404" y="316" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Private File Store (PRIVATE_ROOT)</text>
+  <text x="404" y="334" text-anchor="middle" font-size="11" fill="#0369a1">/var/lib/campusshield/private (0700)</text>
+  <text x="404" y="352" text-anchor="middle" font-size="10" fill="#475569">• Outside web root · random UUID filename</text>
+  <text x="404" y="368" text-anchor="middle" font-size="10" fill="#475569">• Written only after CLEAN ClamAV result</text>
+  <text x="404" y="384" text-anchor="middle" font-size="10" fill="#475569">• Re-hashed (SHA-256) before every download</text>
+  <text x="404" y="398" text-anchor="middle" font-size="10" fill="#475569">• Prior file unlinked only after DB commit</text>
+
+  <!-- PostgreSQL -->
+  <rect x="556" y="292" width="274" height="112" rx="8" fill="#ffffff" stroke="#4338ca" stroke-width="1.5"/>
+  <text x="693" y="316" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Local PostgreSQL 16 (Unix Socket)</text>
+  <text x="693" y="334" text-anchor="middle" font-size="11" fill="#4338ca">No TCP / external listener</text>
+  <text x="693" y="352" text-anchor="middle" font-size="10" fill="#475569">• Separated migration owner vs runtime role</text>
+  <text x="693" y="368" text-anchor="middle" font-size="10" fill="#475569">• Stores Document UUID, size, SHA-256, scan_status</text>
+  <text x="693" y="384" text-anchor="middle" font-size="10" fill="#475569">• lms_audit: INSERT-only (UPDATE/DELETE/TRUNCATE denied)</text>
+  <text x="693" y="398" text-anchor="middle" font-size="10" fill="#475569">• Replacement clears prior Grade + audits event</text>
+
+  <!-- Staging / Backup Service -->
+  <rect x="276" y="434" width="554" height="72" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+  <text x="553" y="458" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Coordinated Encrypted Backup Staging (deploy/backup.sh · restic AES-256)</text>
+  <text x="553" y="476" text-anchor="middle" font-size="10.5" fill="#334155">Dumps PostgreSQL + copies PRIVATE_ROOT into 0700 staging → produces encrypted restic archive inside guest</text>
+  <text x="553" y="493" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b91c1c">Guest has NO direct mount or write access to Samsung T7 (prevents guest-side ransomware wiping backups)</text>
+
+  <!-- Trust Boundary 3: macOS Host + Encrypted T7 -->
+  <rect x="872" y="84" width="224" height="444" rx="10" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="886" y="108" font-size="12" font-weight="700" fill="#5b21b6">TRUST BOUNDARY 3: HOST &amp; T7</text>
+
+  <rect x="888" y="150" width="192" height="122" rx="8" fill="#ffffff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="984" y="176" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">macOS Host (FileVault)</text>
+  <text x="984" y="195" text-anchor="middle" font-size="11" fill="#6d28d9">Scheduled 02:30 Cairo Job</text>
+  <text x="984" y="214" text-anchor="middle" font-size="10" fill="#475569">deploy/mac-backup.py pulls</text>
+  <text x="984" y="229" text-anchor="middle" font-size="10" fill="#475569">encrypted archive from VM</text>
+  <text x="984" y="244" text-anchor="middle" font-size="10" fill="#475569">and verifies SHA-256 + restic</text>
+  <text x="984" y="259" text-anchor="middle" font-size="10" fill="#475569">read-data integrity</text>
+
+  <rect x="888" y="330" width="192" height="142" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="984" y="356" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Samsung T7 External SSD</text>
+  <text x="984" y="374" text-anchor="middle" font-size="11" fill="#5b21b6">Encrypted APFS Volume (Egypt)</text>
+  <text x="984" y="394" text-anchor="middle" font-size="10" fill="#475569">Scoped path only:</text>
+  <text x="984" y="409" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">CampusShield/Ubuntu</text>
+  <text x="984" y="429" text-anchor="middle" font-size="10" fill="#475569">RPO Target: 24 hours</text>
+  <text x="984" y="444" text-anchor="middle" font-size="10" fill="#475569">RTO Target: 30m (service)</text>
+  <text x="984" y="459" text-anchor="middle" font-size="10" fill="#475569">Key stored offline outside VM</text>
+
+  <!-- Arrows -->
+  <line x1="218" y1="180" x2="274" y2="180" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="246" y="172" text-anchor="middle" font-size="9.5" fill="#334155">HTTPS 443</text>
+
+  <line x1="442" y1="180" x2="466" y2="180" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="650" y1="180" x2="674" y2="180" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="662" y="168" text-anchor="middle" font-size="9" fill="#92400e">Scan</text>
+
+  <path d="M 559 234 L 559 262 L 404 262 L 404 290" fill="none" stroke="#15803d" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="480" y="256" text-anchor="middle" font-size="9.5" fill="#15803d">Write UUID PDF (if CLEAN)</text>
+
+  <path d="M 595 234 L 595 262 L 693 262 L 693 290" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="688" y="256" text-anchor="middle" font-size="9.5" fill="#334155">SHA-256 + Audit</text>
+
+  <line x1="404" y1="404" x2="404" y2="432" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="693" y1="404" x2="693" y2="432" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <path d="M 830 470 L 860 470 L 860 210 L 886 210" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="854" y="340" text-anchor="middle" font-size="9.5" fill="#5b21b6" transform="rotate(-90 854 340)">Host-side pull</text>
+
+  <line x1="984" y1="272" x2="984" y2="328" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1032" y="304" text-anchor="middle" font-size="9.5" fill="#5b21b6">Write &amp; verify</text>
+
+  <path d="M 320 234 L 320 264 L 245 264 L 245 422 L 220 422" fill="none" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-red)"/>
+</svg>
