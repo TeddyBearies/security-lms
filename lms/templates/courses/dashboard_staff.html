@@ -1,0 +1,31 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+
+{% block title %}Course dashboard{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{% static 'lms/css/instructor/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="dashboard-container">
+        <h1>Course dashboard</h1>
+        <p>Welcome, {{ display_name }}!</p>
+
+        <h2>Your course sections</h2>
+        {% if offerings %}
+            <ul class="course-list">
+                {% for offering in offerings %}
+                    <li class="course-item">
+                        <div class="course-title">{{ offering.course.title }}</div>
+                        <div class="course-meta">{{ offering }}</div>
+                        <div class="course-actions">
+                            <a href="{% url 'course' offering.pk %}">Open section →</a>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>You aren't assigned to any course sections right now.</p>
+        {% endif %}
+    </div>
+{% endblock %}

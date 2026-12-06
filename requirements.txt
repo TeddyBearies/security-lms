@@ -3,6 +3,7 @@ psycopg[binary]==3.3.9
 argon2-cffi==25.1.0
 django-two-factor-auth==1.18.1
 django-axes==9.1.0
+# Required by django-two-factor-auth (CampusShield does not collect phone numbers).
 phonenumberslite==9.0.44
 gunicorn==27.0.1
 cryptography==51.0.1

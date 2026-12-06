@@ -1,0 +1,26 @@
+{% extends "layouts/site.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+    <div class="form-container">
+        <h1>{{ title }}</h1>
+        {% if locked_notice %}
+            <div class="alert alert-warning" role="status">{{ locked_notice }}</div>
+            {% if back_url %}
+                <div class="form-actions">
+                    <a href="{{ back_url }}" class="btn btn-secondary btn-block">Back to assignment</a>
+                </div>
+            {% endif %}
+        {% else %}
+            <form class="styled-form" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% include "partials/form_fields.html" %}
+                <div class="form-actions">
+                    <button class="btn btn-primary btn-submit" type="submit">{{ submit_label|default:"Save" }}</button>
+                    {% if cancel_url %}
+                        <a href="{{ cancel_url }}" class="btn btn-secondary btn-block">Cancel</a>
+                    {% endif %}
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

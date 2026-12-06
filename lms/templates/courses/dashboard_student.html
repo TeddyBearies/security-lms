@@ -1,0 +1,32 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{% static 'lms/css/student/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="dashboard-container">
+        <h1 class="welcome-msg">Welcome, {{ display_name }}!</h1>
+        <p>Open any of your courses below to read materials, submit coursework, or check published marks.</p>
+
+        <h2 class="section-title">My enrolled courses</h2>
+        {% if offerings %}
+            <ul class="course-list">
+                {% for offering in offerings %}
+                    <li class="course-item">
+                        <a href="{% url 'course' offering.pk %}" class="course-link">
+                            <span>
+                                {{ offering.course.title }}
+                                {% if offering.section %}<br><small>{{ offering.section }}</small>{% endif %}
+                            </span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No courses are assigned to your account yet. If you expected to see one, contact Registry.</p>
+        {% endif %}
+    </div>
+{% endblock %}

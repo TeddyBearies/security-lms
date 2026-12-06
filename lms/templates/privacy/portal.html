@@ -1,0 +1,70 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+{% block title %}Privacy &amp; your data{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <div class="page-header-row">
+            <img class="page-icon" src="{% static 'lms/img/access-control.png' %}" alt="" aria-hidden="true">
+            <h1>Privacy &amp; your data</h1>
+        </div>
+        <p class="page-lead">Download a copy of the personal data held for your account, or ask university IT to anonymise your profile. Handled under Egypt PDPL Law No. 151/2020 (and GDPR or FERPA where applicable).</p>
+
+        <h2>Download a copy of your data</h2>
+        <div class="surface-card">
+            <p>Your export includes your profile details, course enrolments, and published grades.</p>
+            <div class="link-group">
+                <a href="{% url 'privacy_export' %}?format=json">Download as JSON</a>
+                <a href="{% url 'privacy_export' %}?format=pdf">Download as PDF</a>
+            </div>
+        </div>
+
+        <h2>Request account anonymisation</h2>
+        <div class="surface-card">
+            {% if person.anonymized_at %}
+                <p class="text-muted">This account was anonymised on {{ person.anonymized_at }}.</p>
+            {% elif person.erasure_requested_at %}
+                <p class="text-muted">Your request was recorded on {{ person.erasure_requested_at }} and is waiting for administrator review.</p>
+            {% else %}
+                <p>Submitting a request asks university IT to scrub your name and email, disable sign-in, and close any active browser sessions.</p>
+                <form method="post" action="{% url 'privacy_portal' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="request_erasure">
+                    <button type="submit" class="btn btn-danger">Request account anonymisation</button>
+                </form>
+            {% endif %}
+        </div>
+
+        {% if user.administrator %}
+            <h2>Pending anonymisation requests</h2>
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Account</th>
+                            <th>Requested</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in pending_erasures %}
+                            <tr>
+                                <td>{{ req.username }} ({{ req.get_full_name }})</td>
+                                <td>{{ req.erasure_requested_at }}</td>
+                                <td>
+                                    <form method="post" action="{% url 'privacy_portal' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="execute_erasure">
+                                        <input type="hidden" name="account_id" value="{{ req.pk }}">
+                                        <button type="submit" class="btn btn-danger btn-sm">Anonymise account &amp; end sessions</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="3" class="text-muted">No pending requests.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

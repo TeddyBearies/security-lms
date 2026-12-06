@@ -1,11 +1,11 @@
-"""Database models for the CampusShield Secure LMS."""
+"""Database models for CampusShield LMS."""
 
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinValueValidator, URLValidator
 from django.db import models
 from django.utils import timezone
 
-from .security import EncryptedTextField
+from .security.encryption import EncryptedTextField
 
 
 class Department(models.Model):
@@ -39,7 +39,7 @@ class Account(AbstractUser):
     manager = models.BooleanField(default=False)
     audit_reader = models.BooleanField(default=False)
 
-    # Privacy erasure tracking (Egypt PDPL 151/2020 & GDPR Art. 17)
+    # Track privacy anonymisation requests and completions.
     erasure_requested_at = models.DateTimeField(null=True, blank=True)
     anonymized_at = models.DateTimeField(null=True, blank=True)
 
@@ -52,9 +52,10 @@ class Account(AbstractUser):
 
     @property
     def effective_role(self):
-        if self.administrator or self.role == self.ROLE_ADMIN:
+        """Return the highest-level role label for this account."""
+        if self.administrator:
             return self.ROLE_ADMIN
-        if self.manager or self.role == self.ROLE_APPROVER:
+        if self.manager:
             return self.ROLE_APPROVER
         if self.role == self.ROLE_FACULTY:
             return self.ROLE_FACULTY
@@ -64,16 +65,34 @@ class Account(AbstractUser):
             return self.ROLE_FACULTY
         return self.ROLE_STUDENT
 
-    def save(self, *args, **kwargs):
-        # Sync explicit role with boolean flags so both old and new checks agree.
-        if self.role == self.ROLE_ADMIN and not self.administrator:
-            self.administrator = True
-        elif self.administrator and self.role == self.ROLE_STUDENT:
+    def sync_role_from_flags(self):
+        """Keep the role label aligned with the administrator and manager flags."""
+        if self.administrator:
             self.role = self.ROLE_ADMIN
-        if self.role == self.ROLE_APPROVER and not self.manager:
-            self.manager = True
-        elif self.manager and self.role == self.ROLE_STUDENT and not self.administrator:
+        elif self.manager:
             self.role = self.ROLE_APPROVER
+        elif self.role in {self.ROLE_ADMIN, self.ROLE_APPROVER}:
+            # When admin or manager access is removed, fall back to a regular account.
+            self.role = self.ROLE_STUDENT
+
+    def save(self, *args, **kwargs):
+        # If someone creates or updates an account using `role=ROLE_ADMIN` or
+        # `role=ROLE_APPROVER`, turn on the matching flag so checks stay consistent.
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None:
+            if self.role == self.ROLE_ADMIN and not self.administrator:
+                self.administrator = True
+            elif self.role == self.ROLE_APPROVER and not self.manager:
+                self.manager = True
+            self.sync_role_from_flags()
+        else:
+            # When saving specific columns (for example from the staff access form),
+            # also update `role` if a privilege flag changed.
+            changed_fields = set(update_fields)
+            if changed_fields & {"administrator", "manager"}:
+                self.sync_role_from_flags()
+                changed_fields.add("role")
+                kwargs["update_fields"] = list(changed_fields)
         super().save(*args, **kwargs)
 
 
@@ -101,11 +120,19 @@ class Offering(models.Model):
 
 
 class Membership(models.Model):
-    ACTIVE, WITHDRAWN = "active", "withdrawn"
-    STUDENT, TEACHER, EXAMINER, SUMMARY = "student", "teacher", "examiner", "summary"
-    ROLES = tuple(
-        (role, role.title()) for role in (STUDENT, TEACHER, EXAMINER, SUMMARY)
+    ACTIVE = "active"
+    WITHDRAWN = "withdrawn"
+    STUDENT = "student"
+    TEACHER = "teacher"
+    EXAMINER = "examiner"
+    SUMMARY = "summary"
+    ROLES = (
+        (STUDENT, "Student"),
+        (TEACHER, "Teacher"),
+        (EXAMINER, "Examiner"),
+        (SUMMARY, "Summary"),
     )
+
     account = models.ForeignKey(Account, on_delete=models.CASCADE)
     offering = models.ForeignKey(Offering, on_delete=models.CASCADE)
     role = models.CharField(max_length=12, choices=ROLES)
@@ -135,8 +162,11 @@ class Membership(models.Model):
 
 
 class Document(models.Model):
-    UNKNOWN, CLEAN = "unknown", "clean"
+    UNKNOWN = "unknown"
+    CLEAN = "clean"
+
     owner = models.ForeignKey(Account, on_delete=models.PROTECT)
+    # Random UUID used as the filename inside PRIVATE_ROOT so real filenames stay off disk.
     location = models.UUIDField(unique=True)
     sha256 = models.CharField(max_length=64, editable=False)
     size = models.PositiveIntegerField()
@@ -151,6 +181,7 @@ class Document(models.Model):
 
 class CourseModule(models.Model):
     offering = models.ForeignKey(Offering, on_delete=models.CASCADE)
+    # Controls display order inside an offering (kept as `source_id` for existing DB compatibility).
     source_id = models.PositiveIntegerField()
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
@@ -208,7 +239,7 @@ class Submission(models.Model):
 
 
 class Grade(models.Model):
-    """Multi-stage grade approval state machine with optimistic concurrency (M03-03, M03-04)."""
+    """Multi-stage grade approval workflow with version checking to avoid overwrites."""
 
     DRAFT = "DRAFT"
     SUBMITTED = "SUBMITTED"
@@ -225,7 +256,7 @@ class Grade(models.Model):
     submission = models.OneToOneField(Submission, on_delete=models.PROTECT)
     marker = models.ForeignKey(Account, on_delete=models.PROTECT)
     mark = models.PositiveIntegerField()
-    # Feedback is encrypted at rest with AES-256-GCM (M07-02).
+    # Encrypted with AES-256-GCM before it hits PostgreSQL.
     feedback = EncryptedTextField(max_length=5000, blank=True, default="")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=DRAFT)
     published = models.BooleanField(default=False)
@@ -237,7 +268,7 @@ class Grade(models.Model):
         on_delete=models.PROTECT,
     )
     approved_at = models.DateTimeField(null=True, blank=True)
-    # Bumped on every edit so two people editing at once don't overwrite each other.
+    # Incremented on every save so two people editing at the same time don't overwrite each other.
     version = models.PositiveIntegerField(default=1)
 
     @property
@@ -245,13 +276,13 @@ class Grade(models.Model):
         return self.status in {self.APPROVED_LOCKED, self.PUBLISHED}
 
     def save(self, *args, **kwargs):
-        # Status is the single source of truth; only PUBLISHED grades are visible to students.
+        # Status is the source of truth; only published grades are shown to students.
         self.published = self.status == self.PUBLISHED
         super().save(*args, **kwargs)
 
 
 class AuthRateLimit(models.Model):
-    """Sliding-window rate limiter with exponential backoff for recovery and auth checks."""
+    """Tracks failed recovery attempts inside a 15-minute sliding window."""
 
     key = models.CharField(max_length=255, unique=True)
     failures = models.PositiveIntegerField(default=0)
@@ -260,18 +291,18 @@ class AuthRateLimit(models.Model):
 
 
 class BackupStatus(models.Model):
-    """Latest verified encrypted backup telemetry displayed on the Security Audit Dashboard."""
+    """Latest backup verification record shown on the audit dashboard."""
 
     checked_at = models.DateTimeField(default=timezone.now)
     archive_sha256 = models.CharField(max_length=64)
     status = models.CharField(max_length=20, default="VERIFIED")
     rpo_hours = models.FloatField(default=24.0)
-    rto_seconds = models.FloatField(default=2.15)
+    rto_seconds = models.FloatField(default=0.0)
     notes = models.CharField(max_length=255, blank=True, default="")
 
 
 class Audit(models.Model):
-    """Append-only structured audit log (UPDATE/DELETE revoked in PostgreSQL)."""
+    """Append-only audit log (UPDATE, DELETE, and TRUNCATE are revoked in PostgreSQL)."""
 
     created = models.DateTimeField(auto_now_add=True)
     actor = models.CharField(max_length=150, blank=True)
@@ -283,6 +314,7 @@ class Audit(models.Model):
     details = models.JSONField(default=dict, blank=True)
 
     def as_structured_dict(self):
+        """Convert this row into a JSON-friendly dictionary for logs and exports."""
         return {
             "timestamp": self.created.isoformat() if self.created else None,
             "actor_id": self.actor,

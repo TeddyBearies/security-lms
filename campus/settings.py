@@ -31,7 +31,9 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
-    "lms.middleware.AccessPolicy",
+    "lms.middleware.SessionSecurityMiddleware",
+    "lms.middleware.SecurityHeadersMiddleware",
+    "lms.middleware.StaffMFAMiddleware",
 ]
 
 ROOT_URLCONF = "campus.urls"
@@ -77,45 +79,41 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
 ]
 
-# Brute-force lockout: 5 failed attempts in 15 minutes
+# Lock out an account for 15 minutes (0.25 hours) after 5 failed sign-in tries.
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 0.25
 AXES_LOCKOUT_PARAMETERS = ["username", ["ip_address", "username"]]
 
-# Tuned Argon2id first (time_cost=3, memory_cost=64MiB, parallelism=4)
+# Prefer our stronger Argon2id hasher for new passwords, while keeping older
+# hashers below it so existing accounts can still sign in and upgrade smoothly.
 PASSWORD_HASHERS = [
     "lms.security.TunedArgon2PasswordHasher",
     "django.contrib.auth.hashers.Argon2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
 
-# Password strength + optional HIBP k-anonymity check.
-# Off by default so CampusShield stays standalone/offline on the campus LAN;
-# set CAMPUS_HIBP=1 on internet-connected hosts to screen breached passwords.
+# Breached-password checks stay off by default so campus LAN logins never need
+# outbound internet access. Set CAMPUS_HIBP=1 if you want online HIBP checks.
 HIBP_CHECK_ENABLED = os.getenv("CAMPUS_HIBP", "0") == "1"
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation." + name}
-    for name in [
-        "UserAttributeSimilarityValidator",
-        "CommonPasswordValidator",
-        "NumericPasswordValidator",
-    ]
-]
-AUTH_PASSWORD_VALIDATORS.append(
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
         "OPTIONS": {"min_length": 12},
-    }
-)
-AUTH_PASSWORD_VALIDATORS.append({"NAME": "lms.security.HIBPPasswordValidator"})
+    },
+    {"NAME": "lms.security.HIBPPasswordValidator"},
+]
 
 LOGIN_URL = "two_factor:login"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
 
-# Transport, cookies and anti-hijacking headers (M05-04, M06-02)
+# Lock cookies down tightly in production; allow plain HTTP only in local dev.
 SECURE_SSL_REDIRECT = not LOCAL
-SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not LOCAL
+SESSION_COOKIE_SECURE = not LOCAL
+CSRF_COOKIE_SECURE = not LOCAL
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Strict"
 CSRF_COOKIE_SAMESITE = "Strict"
@@ -123,6 +121,7 @@ SESSION_COOKIE_PATH = "/"
 CSRF_COOKIE_PATH = "/"
 CSRF_FAILURE_VIEW = "lms.views.accounts.csrf_failure"
 if not LOCAL:
+    # The __Host- prefix forces browsers to require HTTPS, Path=/, and no Domain.
     SESSION_COOKIE_NAME = "__Host-sessionid"
     CSRF_COOKIE_NAME = "__Host-csrftoken"
 
@@ -130,10 +129,12 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_HSTS_SECONDS = 0 if LOCAL else 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not LOCAL
 SECURE_HSTS_PRELOAD = not LOCAL
-SECURE_REFERRER_POLICY = "no-referrer"
+# "same-origin" strips cross-site referrers while still letting browsers send
+# a real Origin header on same-origin form POSTs (instead of "Origin: null").
+SECURE_REFERRER_POLICY = "same-origin"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
-# 15-minute sliding inactivity timeout + 8-hour hard absolute session cap
+# Expire idle sessions after 15 minutes and cap any session at 8 hours total.
 SESSION_COOKIE_AGE = 900
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True

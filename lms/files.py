@@ -1,4 +1,4 @@
-"""Secure private file ingestion for PDF, DOCX and ZIP coursework up to 10 MB (M02)."""
+"""Private upload checks, antivirus scanning, and integrity verification for coursework files."""
 
 import hashlib
 import os
@@ -13,9 +13,9 @@ from django.db.models import Sum
 
 from .models import Account, Document
 
-MAX_FILE = 10 * 1024 * 1024  # 10 MB per submission (M02-01)
-QUOTA = 100 * 1024 * 1024  # 100 MB per owner
-MAX_ARCHIVE_UNCOMPRESSED = 50 * 1024 * 1024  # Anti zip-bomb cap
+MAX_FILE = 10 * 1024 * 1024  # 10 MB per upload
+QUOTA = 100 * 1024 * 1024  # 100 MB total per account
+MAX_ARCHIVE_UNCOMPRESSED = 50 * 1024 * 1024  # Stops zip bombs from filling disk or RAM
 
 ALLOWED_FORMATS = {
     ".pdf": "application/pdf",
@@ -25,22 +25,26 @@ ALLOWED_FORMATS = {
 
 
 def _inspect_zip_safety(data, require_docx=False):
-    """Validate zip structure, block path traversal ('../') and cap uncompressed size."""
+    """Check that a ZIP or DOCX archive is well-formed, safe to unpack, and not a zip bomb."""
     if not data.startswith(b"PK\x03\x04"):
         raise ValidationError("Choose a valid PDF, DOCX, or ZIP document.")
+
     try:
         with zipfile.ZipFile(BytesIO(data)) as archive:
             names = archive.namelist()
             if not names:
                 raise ValidationError("Uploaded archive is empty.")
+
             total_uncompressed = 0
             for info in archive.infolist():
                 member = info.filename
+                # Block absolute paths and "../" entries that could escape an extraction folder.
                 if member.startswith("/") or ".." in member.split("/") or "\\" in member:
                     raise ValidationError("Archive contains an unsafe file path.")
                 total_uncompressed += info.file_size
                 if total_uncompressed > MAX_ARCHIVE_UNCOMPRESSED:
                     raise ValidationError("Archive expands beyond the safe size limit.")
+
             if require_docx and "[Content_Types].xml" not in names:
                 raise ValidationError("Choose a valid DOCX document.")
     except zipfile.BadZipFile as exc:
@@ -48,7 +52,7 @@ def _inspect_zip_safety(data, require_docx=False):
 
 
 def _detect_and_validate_upload(upload, data):
-    """Verify extension allowlist, magic bytes, and archive safety."""
+    """Match the file extension against its real header bytes instead of trusting the browser."""
     name = getattr(upload, "name", "") or ""
     ext = os.path.splitext(name.lower())[1]
     if ext not in ALLOWED_FORMATS:
@@ -68,9 +72,10 @@ def _detect_and_validate_upload(upload, data):
 
 
 def store_upload(user, upload, replacing=None):
-    """Validate, virus-scan, and store a coursework file (PDF, DOCX, or ZIP) privately.
+    """Validate, scan with ClamAV, and save a coursework file outside the webroot.
 
-    Caller holds a database transaction. We scan the exact bytes that will be written.
+    Callers run inside a database transaction. We lock the owner's account row so
+    two simultaneous uploads can't sneak past the 100 MB storage quota.
     """
     Account.objects.select_for_update().get(pk=user.pk)
     used = (
@@ -81,13 +86,15 @@ def store_upload(user, upload, replacing=None):
     if upload.size > MAX_FILE or used + upload.size > QUOTA:
         raise ValidationError("The file exceeds the file or account storage limit.")
 
+    # Read one extra byte past the cap so a spoofed upload.size header still gets caught.
     data = upload.read(MAX_FILE + 1)
     if len(data) > MAX_FILE or used + len(data) > QUOTA:
         raise ValidationError("The file exceeds the file or account storage limit.")
 
     file_type = _detect_and_validate_upload(upload, data)
 
-    # Stream raw bytes directly to clamdscan over stdin so no shell is ever invoked.
+    # Stream the exact bytes we are about to save directly into clamdscan over stdin.
+    # Passing a list of arguments avoids invoking a shell.
     try:
         result = subprocess.run(
             [settings.CLAMDSCAN, "--no-summary", "-"],
@@ -124,7 +131,7 @@ def store_upload(user, upload, replacing=None):
 
 
 def verify_stored_file(document):
-    """Re-hash stored bytes before every download to catch silent tampering."""
+    """Re-hash the file on disk before serving it so silent tampering or corruption fails closed."""
     with (settings.PRIVATE_ROOT / document.location.hex).open("rb") as stream:
         data = stream.read(MAX_FILE + 1)
     if (
@@ -137,7 +144,7 @@ def verify_stored_file(document):
 
 
 def download_filename(document):
-    """Return a safe, fixed download filename matching the verified MIME type."""
+    """Return a clean, fixed download name matching the verified file type."""
     if document.file_type == ALLOWED_FORMATS[".docx"]:
         return "document.docx"
     if document.file_type == ALLOWED_FORMATS[".zip"]:
@@ -146,4 +153,5 @@ def download_filename(document):
 
 
 def discard(document):
+    """Delete the private file from disk if it still exists."""
     (settings.PRIVATE_ROOT / document.location.hex).unlink(missing_ok=True)

@@ -1,0 +1,53 @@
+<details class="module-card">
+    <summary class="module-header"><h3>{{ module.title }}</h3></summary>
+    <div class="module-content">
+        {% if module.description %}
+            <p>{{ module.description }}</p>
+        {% endif %}
+
+        {% if module.lessons %}
+            <ul class="content-list">
+                {% for item in module.lessons %}
+                    <li class="content-item">
+                        <div class="content-header">
+                            <span class="content-type-badge">{{ item.kind }}</span>
+                            <span class="content-title">{{ item.title }}</span>
+                            {% if item.draft %}<span class="status-badge">Draft</span>{% endif %}
+                            {% if item.url %}
+                                <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" class="content-link">Open link</a>
+                            {% endif %}
+                            {% if item.download_url %}
+                                <a href="{{ item.download_url }}" class="content-link">Download attachment</a>
+                            {% endif %}
+                            {% if item.edit_url %}
+                                <a href="{{ item.edit_url }}" class="content-link">Edit content</a>
+                            {% endif %}
+                        </div>
+                        {% if item.body %}<div class="content-text-body">{{ item.body }}</div>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elif not module.assignments %}
+            <p class="no-content">No content has been added to this module yet.</p>
+        {% endif %}
+
+        {% if module.assignments %}
+            <div class="module-assignments">
+                <h4>Assignments</h4>
+                <ul class="assignment-list">
+                    {% for task in module.assignments %}
+                        <li>
+                            <a class="assignment-link" href="{{ task.url }}">
+                                <span class="assignment-title">{{ task.title }}</span>
+                                <span class="assignment-meta">
+                                    <span>Due {{ task.deadline }}</span>
+                                    <span class="marks-pill">{{ task.maximum }} marks</span>
+                                </span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+</details>

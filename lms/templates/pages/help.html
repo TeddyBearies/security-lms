@@ -1,0 +1,42 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+{% block title %}Account help{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <div class="page-header">
+            <h1>Account help</h1>
+            <p>How to activate your account, replace a lost authenticator, or ask for a record correction.</p>
+        </div>
+
+        <div class="card-stack">
+            <section class="surface-card">
+                <div class="card-heading-row">
+                    <img class="card-icon" src="{% static 'lms/img/shield-mark.png' %}" alt="" aria-hidden="true">
+                    <h2>Activate or recover your account</h2>
+                </div>
+                <p>Visit your department's Registry office in person with your university ID. An authorised operator will verify your identity and give you a single-use link valid for 15 minutes so you can set a new password. Staff accounts also need their registered authenticator app.</p>
+                <p>If your authenticator phone is lost or replaced, let the operator know during your identity check. They will clear your old authenticator and sign out any open sessions so you can enrol a replacement device.</p>
+            </section>
+
+            <section class="surface-card">
+                <div class="card-heading-row">
+                    <img class="card-icon" src="{% static 'lms/img/access-control.png' %}" alt="" aria-hidden="true">
+                    <h2>Keep your account safe</h2>
+                </div>
+                <p>Check the browser address bar before typing your password, pick a unique passphrase of at least 12 characters, and always click Sign out on shared lab computers. Let university IT know right away if you spot anything unusual on your account.</p>
+            </section>
+
+            <section class="surface-card">
+                <div class="card-heading-row">
+                    <img class="card-icon" src="{% static 'lms/img/student-management.png' %}" alt="" aria-hidden="true">
+                    <h2>Your records</h2>
+                </div>
+                <p>CampusShield stores only the details needed for teaching and assessment: your university code, name, institutional email, department, enrolments, submitted coursework, and marks.</p>
+                {% if user.is_authenticated %}
+                    <p>You can review your details on <a href="{% url 'profile' %}">My profile</a> or export your data from <a href="{% url 'privacy_portal' %}">Privacy &amp; data</a>.</p>
+                {% endif %}
+                <p>To update your name or email, bring your university ID to Registry so staff can confirm the change in person.</p>
+            </section>
+        </div>
+    </div>
+{% endblock %}

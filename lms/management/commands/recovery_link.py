@@ -1,3 +1,5 @@
+"""CLI command for authorised OS operators to issue 15-minute recovery links."""
+
 import grp
 import os
 import pwd
@@ -13,25 +15,29 @@ from django.utils.http import urlsafe_base64_encode
 from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from lms.models import Account, Audit
+from lms.events import record
+from lms.models import Account
 from lms.security import revoke_user_sessions
 
 
 def authenticated_operator():
-    """Identify the named operator from the process credentials granted at login."""
+    """Verify the current OS login is a named, non-root recovery operator."""
     uid = os.getuid()
     if uid == 0 or uid != os.geteuid():
         raise CommandError("Sign in with your own authorised operator account.")
-    group = (
+
+    # On local macOS dev setups, let the local admin group test recovery links.
+    required_group = (
         "admin"
         if sys.platform == "darwin" and settings.LOCAL
         else "campusshield-recovery"
     )
     try:
-        gid = grp.getgrnam(group).gr_gid
+        gid = grp.getgrnam(required_group).gr_gid
         username = pwd.getpwuid(uid).pw_name
     except KeyError as exc:
         raise CommandError("Recovery operator access is not configured.") from exc
+
     if gid not in {os.getgid(), *os.getgroups()}:
         raise CommandError("This operating-system account cannot issue recovery links.")
     return username
@@ -45,7 +51,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--lost-authenticator",
             action="store_true",
-            help="After an in-person identity check, revoke the password, sessions and registered factors.",
+            help="After an in-person identity check, revoke the password, sessions, and registered factors.",
         )
 
     @transaction.atomic
@@ -57,6 +63,7 @@ class Command(BaseCommand):
             )
         except Account.DoesNotExist as exc:
             raise CommandError("Active account not found.") from exc
+
         if lost_authenticator:
             if not TOTPDevice.objects.filter(user=user, confirmed=True).exists():
                 raise CommandError(
@@ -66,23 +73,11 @@ class Command(BaseCommand):
             user.save(update_fields=["password"])
             TOTPDevice.objects.filter(user=user).delete()
             StaticDevice.objects.filter(user=user).delete()
-            # End every active browser session right away so a lost phone or
-            # unattended campus browser stops working immediately.
+            # End every open browser session right away in case a phone or laptop was stolen.
             revoke_user_sessions(user)
-            Audit.objects.create(
-                actor=operator,
-                role="OPERATOR",
-                event="recovery.factors_revoked",
-                record=f"account/{user.pk}",
-                outcome="SUCCESS",
-            )
-        Audit.objects.create(
-            actor=operator,
-            role="OPERATOR",
-            event="recovery.issued",
-            record=f"account/{user.pk}",
-            outcome="SUCCESS",
-        )
+            record(operator, "recovery.factors_revoked", obj=user, role="OPERATOR")
+
+        record(operator, "recovery.issued", obj=user, role="OPERATOR")
         path = reverse(
             "recovery",
             kwargs={

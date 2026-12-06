@@ -1,0 +1,78 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+{% block title %}Security &amp; Audit Dashboard{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <div class="page-header-row">
+            <img class="page-icon" src="{% static 'lms/img/analytics.png' %}" alt="" aria-hidden="true">
+            <h1>Security &amp; Audit Dashboard</h1>
+        </div>
+        <p class="page-lead">
+            Recent 24-hour security activity and append-only audit log.
+            <a href="{% url 'audit' %}?format=json">Export JSON</a>
+        </p>
+
+        <section aria-label="Security metrics">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Failed logins (24h)</span>
+                    <span class="metric-value">{{ metrics.failed_logins_24h }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Access denials (24h)</span>
+                    <span class="metric-value">{{ metrics.rbac_denials_24h }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Session drift alerts (24h)</span>
+                    <span class="metric-value">{{ metrics.session_drift_alerts_24h }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Active browser sessions</span>
+                    <span class="metric-value">{{ metrics.active_sessions }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Latest backup status</span>
+                    <span class="metric-value metric-value-sm">
+                        {% if metrics.latest_backup %}
+                            {{ metrics.latest_backup.status }} ({{ metrics.latest_backup.checked_at }})
+                        {% else %}
+                            No backup check recorded yet
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <div class="table-scroll">
+            <table class="table">
+                <caption>Latest 200 audit events</caption>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Actor</th>
+                        <th>Role</th>
+                        <th>Event</th>
+                        <th>Resource</th>
+                        <th>IP</th>
+                        <th>Outcome</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in events %}
+                        <tr>
+                            <td>{{ e.created }}</td>
+                            <td>{{ e.actor }}</td>
+                            <td>{{ e.role }}</td>
+                            <td>{{ e.event }}</td>
+                            <td>{{ e.record }}</td>
+                            <td>{{ e.ip_address }}</td>
+                            <td>{{ e.outcome }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" class="text-muted">No audit events recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

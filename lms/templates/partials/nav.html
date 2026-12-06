@@ -1,0 +1,18 @@
+<li><a class="nav-link" href="{% url 'home' %}"{% if active_section == 'home' %} aria-current="page"{% endif %}>{% if user.is_authenticated %}Dashboard{% else %}Home{% endif %}</a></li>
+<li><a class="nav-link" href="{% url 'help' %}"{% if active_section == 'help' %} aria-current="page"{% endif %}>Account help</a></li>
+{% if user.is_authenticated %}
+    <li><a class="nav-link" href="{% url 'profile' %}"{% if active_section == 'profile' %} aria-current="page"{% endif %}>My profile</a></li>
+    <li><a class="nav-link" href="{% url 'privacy_portal' %}"{% if active_section == 'privacy' %} aria-current="page"{% endif %}>Privacy &amp; data</a></li>
+    {% if user.department_manager or user.administrator %}
+        <li><a class="nav-link" href="{% url 'registry' %}"{% if active_section == 'registry' %} aria-current="page"{% endif %}>Registry</a></li>
+    {% endif %}
+    {% if user.audit_reader or user.administrator %}
+        <li><a class="nav-link" href="{% url 'audit' %}"{% if active_section == 'audit' %} aria-current="page"{% endif %}>Audit</a></li>
+    {% endif %}
+    <li>
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="nav-link" type="submit">Sign out</button>
+        </form>
+    </li>
+{% endif %}

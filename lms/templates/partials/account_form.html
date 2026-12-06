@@ -1,8 +1,0 @@
-<form method="post" class="styled-form">
-    {% include fields_template %}
-    <button type="submit" class="btn btn-primary btn-submit">{{ button_label }}</button>
-    {% if cancel_url %}<a href="{{ cancel_url }}" class="btn btn-secondary">Cancel</a>{% endif %}
-    {% if login_url %}
-        <p class="below-form-link">Already have an account? <a href="{{ login_url }}">Login here</a>.</p>
-    {% endif %}
-</form>

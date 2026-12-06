@@ -1,0 +1,32 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+
+{% block title %}Welcome{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{% static 'lms/css/public/home.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="homepage">
+    <div class="homepage-hero">
+        <div class="homepage-main">
+            <header class="homepage-header">
+                <h1>{{ site_name }}</h1>
+                <p class="tagline">Course materials, coursework submissions, and marks for your department.</p>
+            </header>
+
+            <section class="get-started">
+                <h2>Sign in with your university account</h2>
+                <div class="button-group">
+                    <a class="btn btn-primary btn-large" href="{% url 'two_factor:login' %}">Sign in</a>
+                    <a class="recovery-link" href="{% url 'help' %}">Account activation and recovery</a>
+                </div>
+            </section>
+        </div>
+
+        <div class="homepage-visual" aria-hidden="true">
+            <img class="homepage-illustration" src="{% static 'lms/img/campus-landscape.png' %}" alt="">
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,9 +1,0 @@
-{% extends 'layouts/site.html' %}
-
-{% block title %}{{ account_title }}{% endblock %}
-{% block content %}
-    <div class="form-container">
-        <h1>{% block account_heading %}{{ account_title }}{% endblock %}</h1>
-        {% block account_form %}{% include 'partials/account_form.html' %}{% endblock %}
-    </div>
-{% endblock %}

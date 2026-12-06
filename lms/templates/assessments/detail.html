@@ -1,0 +1,89 @@
+{% extends "layouts/site.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <a class="back-link" href="{% url 'course' item.offering_id %}">← {{ item.offering }}</a>
+        <h1>{{ item.title }}</h1>
+        <p class="page-lead">Due {{ item.deadline }} · {{ item.maximum }} marks</p>
+
+        <div class="surface-card">
+            <p>{{ item.instructions|linebreaksbr }}</p>
+            {% if teacher %}
+                <div class="link-group">
+                    <a href="{% url 'assignment_edit' item.pk %}">Edit assignment</a>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if form %}
+            <h2>Submit your work</h2>
+            <div class="surface-card">
+                <form class="styled-form" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% include "partials/form_fields.html" %}
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Submit work</button>
+                    </div>
+                </form>
+            </div>
+        {% endif %}
+
+        <h2>Submitted work</h2>
+        {% for s in work %}
+            <article class="surface-card">
+                <h3>{{ s.student.get_full_name|default:s.student.username }}</h3>
+                <p class="text-muted">
+                    Received {{ s.updated }} · <a href="{% url 'work_file' s.pk %}">Download submission</a>
+                </p>
+                {% if s.visible_grade %}
+                    <p>
+                        <strong>{{ s.visible_grade.mark }} / {{ item.maximum }}</strong>
+                        {% if reviewer %}
+                            <span class="status-badge">{{ s.visible_grade.get_status_display }} (rev {{ s.visible_grade.version }})</span>
+                        {% else %}
+                            <span class="status-badge">{{ s.visible_grade.get_status_display }}</span>
+                        {% endif %}
+                    </p>
+                    <p>{{ s.visible_grade.feedback }}</p>
+                    {% if approver and s.student_id != user.pk %}
+                        {% if s.visible_grade.status == "SUBMITTED" %}
+                            <div class="action-group">
+                                <form method="post" action="{% url 'approve_grade' s.visible_grade.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="approve_lock">
+                                    <button type="submit" class="btn btn-primary btn-sm">Approve &amp; lock grade</button>
+                                </form>
+                                <form method="post" action="{% url 'approve_grade' s.visible_grade.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="return_draft">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Return to draft</button>
+                                </form>
+                            </div>
+                        {% elif s.visible_grade.status == "APPROVED_LOCKED" %}
+                            <div class="action-group">
+                                <form method="post" action="{% url 'approve_grade' s.visible_grade.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="publish">
+                                    <button type="submit" class="btn btn-primary btn-sm">Publish locked grade</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                {% else %}
+                    <p class="text-muted">Awaiting published feedback.</p>
+                {% endif %}
+                {% if teacher and s.student_id != user.pk %}
+                    <div class="action-group">
+                        {% if not s.visible_grade or s.visible_grade.status == "DRAFT" %}
+                            <a class="btn btn-secondary btn-sm" href="{% url 'mark' s.pk %}">Mark submission</a>
+                        {% else %}
+                            <small>Submitted / locked for approval</small>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p class="text-muted">No submissions yet.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

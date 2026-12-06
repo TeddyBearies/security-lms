@@ -1,13 +1,18 @@
-"""Password recovery view with sliding-window rate limiting and session revocation."""
+"""Account profile, password recovery, and CSRF error views."""
 
 from axes.utils import reset as reset_axes
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordResetConfirmView
 from django.db import transaction
-from django.http import HttpResponse
-from django.shortcuts import render
+from django.http import HttpResponse, HttpResponseForbidden
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods
 
 from ..events import record
+from ..models import Account
+from ..policy import ordinary_accounts
 from ..security import revoke_user_sessions
 from ..security.rate_limit import (
     check_rate_limit,
@@ -17,11 +22,13 @@ from ..security.rate_limit import (
 
 
 class RecoveryConfirm(PasswordResetConfirmView):
-    template_name = "lms/recover.html"
+    """Single-use password activation and recovery page with rate limiting."""
+
+    template_name = "auth/recover.html"
     success_url = reverse_lazy("two_factor:login")
 
     def dispatch(self, request, *args, **kwargs):
-        # Throttle repeated guesses against invalid recovery links.
+        # Slow down repeated guesses against invalid recovery links.
         allowed, wait_seconds = check_rate_limit("recovery", request)
         if not allowed:
             record(
@@ -38,8 +45,8 @@ class RecoveryConfirm(PasswordResetConfirmView):
             return response
 
         response = super().dispatch(request, *args, **kwargs)
-        # Only penalise invalid/expired token guesses; legitimate users with a
-        # valid single-use link can retry a weak password cleanly.
+        # Only count invalid or expired links as failures so someone with a real
+        # link can fix a weak password typo without getting locked out.
         if not getattr(self, "validlink", False) and response.status_code == 200:
             record_rate_limit_failure("recovery", request)
         return response
@@ -54,9 +61,41 @@ class RecoveryConfirm(PasswordResetConfirmView):
         return response
 
 
+@login_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def profile(request):
+    """Show the signed-in user's profile and let ordinary accounts request a correction."""
+    person = request.user
+    if request.method == "POST":
+        person = Account.objects.select_for_update().get(pk=person.pk)
+
+    can_request = (
+        person.department_id is not None
+        and ordinary_accounts(person.department_id).filter(pk=person.pk).exists()
+    )
+    if request.method == "POST":
+        if not can_request:
+            return HttpResponseForbidden()
+        if person.correction_requested_at is None:
+            person.correction_requested_at = timezone.now()
+            person.save(update_fields=["correction_requested_at"])
+            record(person, "profile.correction_requested", person, request=request)
+        return redirect("profile")
+
+    return render(
+        request,
+        "accounts/profile.html",
+        {"person": person, "can_request": can_request},
+    )
+
+
 def csrf_failure(request, reason=""):
-    """Log blocked cross-site request forgeries to the append-only audit trail."""
-    actor = request.user if getattr(request, "user", None) and request.user.is_authenticated else "anonymous"
+    """Log blocked CSRF form submissions and show a clear recovery message."""
+    if getattr(request, "user", None) and request.user.is_authenticated:
+        actor = request.user
+    else:
+        actor = "anonymous"
     record(
         actor,
         "csrf.denied",
@@ -65,4 +104,4 @@ def csrf_failure(request, reason=""):
         outcome="DENIED",
         details={"reason": str(reason)[:120]},
     )
-    return render(request, "lms/csrf_error.html", status=403)
+    return render(request, "pages/csrf_error.html", status=403)

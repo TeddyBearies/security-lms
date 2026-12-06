@@ -1,0 +1,14 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+    <div class="form-container">
+        <div class="form-brand">
+            <img src="{% static 'lms/img/shield-mark.png' %}" alt="{{ site_name }}">
+        </div>
+        <h1 class="text-center">{% block auth_heading %}Sign in{% endblock %}</h1>
+        {% block auth_body %}{% endblock %}
+        {% block auth_links %}{% endblock %}
+    </div>
+{% endblock %}

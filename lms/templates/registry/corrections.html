@@ -1,0 +1,35 @@
+{% extends "layouts/site.html" %}
+{% block title %}Registry corrections{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <a class="back-link" href="{% url 'registry' %}">← Academic registry</a>
+        <h1>Registry corrections</h1>
+        <p class="page-lead">{{ user.department }}</p>
+
+        <h2>Accounts</h2>
+        <ul class="record-list">
+            {% for person in people %}
+                <li>
+                    <span>
+                        <a href="{% url 'correct_account' person.pk %}">{{ person.username }}</a>
+                        {{ person.get_full_name }}
+                    </span>
+                    {% if person.correction_requested_at %}
+                        <span class="record-meta">Requested {{ person.correction_requested_at }}</span>
+                    {% endif %}
+                </li>
+            {% empty %}
+                <li class="text-muted">No ordinary accounts in this department.</li>
+            {% endfor %}
+        </ul>
+
+        <h2>Courses</h2>
+        <ul class="record-list">
+            {% for course in courses %}
+                <li><a href="{% url 'correct_course' course.pk %}">{{ course }}</a></li>
+            {% empty %}
+                <li class="text-muted">No courses in this department.</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endblock %}

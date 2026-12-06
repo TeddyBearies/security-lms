@@ -1,0 +1,16 @@
+{% extends "auth/base.html" %}
+{% block title %}Set your password{% endblock %}
+{% block auth_heading %}Set your password{% endblock %}
+{% block auth_body %}
+    {% if validlink %}
+        <form method="post" class="styled-form">
+            {% csrf_token %}
+            {% include "partials/form_fields.html" %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-submit">Set password</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="text-center">This recovery link is invalid or expired. <a href="{% url 'help' %}">Contact Registry</a>.</p>
+    {% endif %}
+{% endblock %}

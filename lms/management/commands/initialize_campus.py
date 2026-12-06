@@ -1,7 +1,10 @@
+"""Bootstrap command to create the first department and IT administrator."""
+
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from lms.models import Account, Audit, Department
+from lms.events import record
+from lms.models import Account, Department
 
 
 class Command(BaseCommand):
@@ -21,18 +24,22 @@ class Command(BaseCommand):
         if Account.objects.filter(administrator=True).exists():
             self.stdout.write("Department is available. Administrator already exists.")
             return
+
         registry_user = options.get("registry_user")
-        if registry_user and (registry_user == username or Account.objects.filter(username=registry_user).exists()):
-            raise CommandError("Choose a separate, unused code for the first Registry account.")
-        user = Account.objects.create_user(
+        if registry_user and (
+            registry_user == username
+            or Account.objects.filter(username=registry_user).exists()
+        ):
+            raise CommandError(
+                "Choose a separate, unused code for the first Registry account."
+            )
+
+        admin = Account.objects.create_user(
             username=username, department=unit, administrator=True
         )
-        Audit.objects.create(
-            actor="bootstrap",
-            event="administrator.created",
-            record=f"account/{user.pk}",
-        )
+        record("bootstrap", "administrator.created", obj=admin, role="BOOTSTRAP")
+
         if registry_user:
-            # IT grants Manager access through the normal audited form after setup.
+            # Leave Manager off here so IT grants it through the normal audited Registry form.
             person = Account.objects.create_user(registry_user, department=unit)
-            Audit.objects.create(actor="bootstrap", event="account.created", record=f"account/{person.pk}")
+            record("bootstrap", "account.created", obj=person, role="BOOTSTRAP")

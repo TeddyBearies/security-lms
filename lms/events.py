@@ -1,4 +1,4 @@
-"""Structured JSON audit logging for web, API, auth and RBAC events (M10-01)."""
+"""Structured audit logging for authentication, access checks, and account changes."""
 
 import json
 import logging
@@ -16,12 +16,18 @@ from .security import client_ip
 security_logger = logging.getLogger("campusshield.audit")
 
 
-def record(user, event, obj=None, request=None, outcome="SUCCESS", details=None):
-    """Write one structured, tamper-resistant row to lms_audit and emit JSON logs."""
-    actor = user.get_username() if user and hasattr(user, "get_username") else str(user or "anonymous")
-    role = ""
-    if user and hasattr(user, "effective_role") and getattr(user, "is_authenticated", False):
-        role = user.effective_role
+def record(user, event, obj=None, request=None, outcome="SUCCESS", details=None, role=None):
+    """Save one structured row to lms_audit and emit the same JSON line to the audit logger."""
+    if user and hasattr(user, "get_username"):
+        actor = user.get_username()
+    else:
+        actor = str(user or "anonymous")
+
+    if role is None:
+        if user and hasattr(user, "effective_role") and getattr(user, "is_authenticated", False):
+            role = user.effective_role
+        else:
+            role = ""
 
     if obj is None:
         resource = ""
@@ -45,17 +51,17 @@ def record(user, event, obj=None, request=None, outcome="SUCCESS", details=None)
 
 
 @receiver(user_logged_in)
-def login_ok(sender, user, request=None, **kwargs):
+def record_login(sender, user, request=None, **kwargs):
     record(user, "login.accepted", request=request, outcome="SUCCESS")
 
 
 @receiver(user_logged_out)
-def logout(sender, user, request=None, **kwargs):
+def record_logout(sender, user, request=None, **kwargs):
     if user:
         record(user, "logout", request=request, outcome="SUCCESS")
 
 
 @receiver(user_login_failed)
-def login_failed(sender, credentials, request=None, **kwargs):
+def record_login_failure(sender, credentials, request=None, **kwargs):
     username = str((credentials or {}).get("username", ""))[:150]
     record(username, "login.denied", request=request, outcome="DENIED")

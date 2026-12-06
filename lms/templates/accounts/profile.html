@@ -1,0 +1,34 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <div class="page-header-row">
+            <img class="page-icon" src="{% static 'lms/img/student-management.png' %}" alt="" aria-hidden="true">
+            <h1>My profile</h1>
+        </div>
+        <dl class="detail-list">
+            <dt>University code</dt><dd>{{ person.username }}</dd>
+            <dt>Name</dt><dd>{{ person.get_full_name|default:"Not set" }}</dd>
+            <dt>Email</dt><dd>{{ person.email|default:"Not set" }}</dd>
+            <dt>Department</dt><dd>{{ person.department|default:"Unassigned" }}</dd>
+        </dl>
+
+        <h2>Correct my details</h2>
+        <div class="surface-card">
+            {% if can_request %}
+                <p>Bring your university ID to your department’s Registry office so staff can verify and apply the update in person.</p>
+                {% if person.correction_requested_at %}
+                    <p class="text-muted">Requested on {{ person.correction_requested_at }}. Your request is waiting with Registry.</p>
+                {% else %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">Request a correction</button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <p>Visit the university Registry in person with your university ID. Staff will pass your request to the right records officer.</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

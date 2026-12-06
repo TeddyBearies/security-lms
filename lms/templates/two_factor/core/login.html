@@ -1,49 +1,52 @@
-{% extends "auth/student.html" %}
+{% extends "auth/base.html" %}
 {% load two_factor_tags %}
 
 {% block title %}Sign in{% endblock %}
 {% block page_styles %}{{ wizard.form.media }}{% endblock %}
-{% block login_heading %}
+{% block auth_heading %}
     {% if wizard.steps.current == "auth" %}Sign in
     {% elif wizard.steps.current == "token" %}Check your authenticator
     {% else %}Use a backup code{% endif %}
 {% endblock %}
 
-{% block login_form %}
+{% block auth_body %}
     {% if wizard.steps.current == "auth" %}
-        <p>Your username is your university code.</p>
+        <p class="text-muted text-center">Your username is your university code.</p>
     {% elif wizard.steps.current == "token" %}
-        <p>{{ device|as_verbose_action }}</p>
+        <p class="text-muted text-center">{{ device|as_verbose_action }}</p>
     {% else %}
-        <p>Enter one of the unused codes you saved when you set up your authenticator.</p>
+        <p class="text-muted text-center">Enter one of the unused backup codes you saved during setup.</p>
     {% endif %}
-    <form method="post">
+    <form method="post" class="styled-form">
         {% csrf_token %}
         {{ wizard.management_form }}
         {% if wizard.steps.current == "auth" %}
             {{ wizard.form.non_field_errors }}
             {{ wizard.form.username.errors }}
             {{ wizard.form.password.errors }}
-            {% include "partials/login_fields.html" with email_label="University code" identity_type="text" identity_id=wizard.form.username.id_for_label identity_name=wizard.form.username.html_name identity_value=wizard.form.username.value|default_if_none:"" placeholder="" password_id=wizard.form.password.id_for_label password_name=wizard.form.password.html_name %}
+            {% include "partials/login_fields.html" with identity_label="University code" identity_type="text" identity_id=wizard.form.username.id_for_label identity_name=wizard.form.username.html_name identity_value=wizard.form.username.value|default_if_none:"" placeholder="" password_id=wizard.form.password.id_for_label password_name=wizard.form.password.html_name %}
         {% else %}
             {{ wizard.form.as_div }}
         {% endif %}
         <button type="submit" class="btn btn-primary btn-block">
             {% if wizard.steps.current == "auth" %}Sign in{% else %}Verify code{% endif %}
         </button>
-        {% for other in other_devices %}
-            <button type="submit" name="challenge_device" value="{{ other.persistent_id }}" formnovalidate>{{ other|as_action }}</button>
-        {% endfor %}
-        {% if backup_tokens %}
-            <button type="submit" name="wizard_goto_step" value="backup" formnovalidate>Use a backup code</button>
-        {% endif %}
-        {% if wizard.steps.prev %}
-            <button type="submit" name="wizard_goto_step" value="{{ wizard.steps.prev }}" formnovalidate>Back</button>
+        {% if other_devices or backup_tokens or wizard.steps.prev %}
+            <div class="auth-secondary-actions">
+                {% for other in other_devices %}
+                    <button type="submit" class="btn btn-secondary btn-block" name="challenge_device" value="{{ other.persistent_id }}" formnovalidate>{{ other|as_action }}</button>
+                {% endfor %}
+                {% if backup_tokens %}
+                    <button type="submit" class="btn btn-secondary btn-block" name="wizard_goto_step" value="backup" formnovalidate>Use a backup code</button>
+                {% endif %}
+                {% if wizard.steps.prev %}
+                    <button type="submit" class="btn btn-secondary btn-block" name="wizard_goto_step" value="{{ wizard.steps.prev }}" formnovalidate>Back</button>
+                {% endif %}
+            </div>
         {% endif %}
     </form>
 {% endblock %}
 
-{% block login_links %}
+{% block auth_links %}
     <p class="below-form-link"><a href="{% url 'help' %}">Need help signing in?</a></p>
-    {% if cancel_url %}<p class="below-form-link"><a href="{{ cancel_url }}">Cancel</a></p>{% endif %}
 {% endblock %}

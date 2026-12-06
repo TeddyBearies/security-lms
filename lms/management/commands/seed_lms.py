@@ -1,12 +1,4 @@
-"""Deterministic seed command for local CampusShield testing and demonstrations.
-
-Creates fictional adult accounts matching the CampusShield role model, a sample
-course offering with assignments across every grade workflow state, and a verified
-BackupStatus record for the security audit dashboard.
-
-Following CampusShield's data-minimisation policy, demo accounts do not collect
-national IDs or phone numbers by default.
-"""
+"""Seed fictional local demo data for testing and demonstrations."""
 
 import hashlib
 from datetime import timedelta
@@ -33,18 +25,22 @@ from lms.models import (
     Submission,
 )
 
-
 SEED_PASSWORD = "CampusShield-Demo-Pass-2026!"  # nosec B105
 
 
 class Command(BaseCommand):
-    help = "Populate deterministic CampusShield fictional demo data (local/test only)."
+    help = "Populate repeatable fictional demo data (local/test environments only)."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--force-demo",
             action="store_true",
-            help="Allow running even when CAMPUS_LOCAL is not set (never use in production).",
+            help="Allow running even when CAMPUS_LOCAL is not set (never use on real data).",
+        )
+        parser.add_argument(
+            "--with-demo-backup",
+            action="store_true",
+            help="Also insert a sample DEMO backup row so the audit dashboard card isn't empty.",
         )
 
     @transaction.atomic
@@ -57,8 +53,6 @@ class Command(BaseCommand):
         cs_dept, _ = Department.objects.get_or_create(name="Computer Science")
         sec_dept, _ = Department.objects.get_or_create(name="Information Security")
 
-        # Fictional adult accounts across CampusShield's student, teaching, department
-        # approval, IT administration, and read-only audit roles.
         accounts_spec = [
             {
                 "username": "student-1",
@@ -108,21 +102,21 @@ class Command(BaseCommand):
         created_users = {}
         for spec in accounts_spec:
             username = spec["username"]
-            defaults = {}
-            for key, value in spec.items():
-                if key != "username":
-                    defaults[key] = value
+            defaults = {k: v for k, v in spec.items() if k != "username"}
             user, created = Account.objects.get_or_create(
-                username=username,
-                defaults=defaults,
+                username=username, defaults=defaults
             )
             if created:
                 user.set_password(SEED_PASSWORD)
                 user.save()
             created_users[username] = user
 
-            # Privileged staff accounts receive a confirmed TOTP device for MFA testing.
-            if user.role in {Account.ROLE_FACULTY, Account.ROLE_APPROVER, Account.ROLE_ADMIN}:
+            # Give staff accounts a confirmed TOTP device so MFA flows are ready to test.
+            if user.role in {
+                Account.ROLE_FACULTY,
+                Account.ROLE_APPROVER,
+                Account.ROLE_ADMIN,
+            }:
                 TOTPDevice.objects.get_or_create(
                     user=user,
                     name="Demo Authenticator",
@@ -139,31 +133,24 @@ class Command(BaseCommand):
         )
         offering, _ = Offering.objects.get_or_create(course=course, section="Fall 2026")
 
-        Membership.objects.get_or_create(
-            account=created_users["student-1"],
-            offering=offering,
-            role=Membership.STUDENT,
-            status=Membership.ACTIVE,
-        )
-        Membership.objects.get_or_create(
-            account=created_users["student-2"],
-            offering=offering,
-            role=Membership.STUDENT,
-            status=Membership.ACTIVE,
-        )
-        Membership.objects.get_or_create(
-            account=created_users["instructor-1"],
-            offering=offering,
-            role=Membership.TEACHER,
-            status=Membership.ACTIVE,
-        )
+        for username, role in [
+            ("student-1", Membership.STUDENT),
+            ("student-2", Membership.STUDENT),
+            ("instructor-1", Membership.TEACHER),
+        ]:
+            Membership.objects.get_or_create(
+                account=created_users[username],
+                offering=offering,
+                role=role,
+                status=Membership.ACTIVE,
+            )
 
         mod1, _ = CourseModule.objects.get_or_create(
             offering=offering,
             source_id=1,
             defaults={
                 "title": "Week 1: Threat Modeling & STRIDE",
-                "description": "Core STRIDE threat modeling and secure architecture basics.",
+                "description": "Introduction to STRIDE threat modeling and secure web architecture.",
             },
         )
         Content.objects.get_or_create(
@@ -172,17 +159,37 @@ class Command(BaseCommand):
             title="STRIDE Lecture Notes",
             defaults={
                 "kind": "material",
-                "body": "Review how authentication, session controls, and grade locks prevent tampering.",
+                "body": "Read through how authentication, session limits, and grade locks protect student records.",
                 "published": True,
             },
         )
 
-        # Seed 4 assignments so grades exist in DRAFT, SUBMITTED, APPROVED_LOCKED, and PUBLISHED.
-        states = [
-            ("Lab 1: Password Hashing", Grade.PUBLISHED, 94, True),
-            ("Lab 2: TLS & Cookie Flags", Grade.APPROVED_LOCKED, 89, False),
-            ("Lab 3: RBAC & Grade Workflow", Grade.SUBMITTED, 86, False),
-            ("Lab 4: Session Drift Defence", Grade.DRAFT, 82, False),
+        # Create one assignment in each grade state so every step of the workflow is easy to demo.
+        sample_labs = [
+            (
+                "Lab 1: Password Hashing",
+                Grade.PUBLISHED,
+                94,
+                "Clear comparison of Argon2id memory costs vs. PBKDF2. Nice work.",
+            ),
+            (
+                "Lab 2: TLS & Cookie Flags",
+                Grade.APPROVED_LOCKED,
+                89,
+                "Good walkthrough of __Host- cookie rules; explain HSTS preload a bit more next time.",
+            ),
+            (
+                "Lab 3: RBAC & Grade Workflow",
+                Grade.SUBMITTED,
+                86,
+                "Solid role matrix. Ready for department manager sign-off.",
+            ),
+            (
+                "Lab 4: Session Drift Defence",
+                Grade.DRAFT,
+                82,
+                "Draft mark—need to double-check the subnet test results before submitting.",
+            ),
         ]
 
         sample_pdf = (
@@ -196,13 +203,13 @@ class Command(BaseCommand):
         teacher = created_users["instructor-1"]
         manager = created_users["manager-1"]
 
-        for title, status_val, mark_val, is_pub in states:
+        for title, status_val, mark_val, feedback_text in sample_labs:
             asgn, _ = Assignment.objects.get_or_create(
                 offering=offering,
                 title=title,
                 defaults={
                     "module": mod1,
-                    "instructions": f"Submit PDF, DOCX, or ZIP coursework for {title}.",
+                    "instructions": f"Upload a PDF, DOCX, or ZIP file for {title}.",
                     "deadline": timezone.now() + timedelta(days=14),
                     "maximum": 100,
                 },
@@ -219,7 +226,9 @@ class Command(BaseCommand):
                     file_type="application/pdf",
                     scan_status=Document.CLEAN,
                 )
-                sub = Submission.objects.create(student=learner, assignment=asgn, document=doc)
+                sub = Submission.objects.create(
+                    student=learner, assignment=asgn, document=doc
+                )
 
             is_locked_state = status_val in {Grade.APPROVED_LOCKED, Grade.PUBLISHED}
             Grade.objects.get_or_create(
@@ -227,25 +236,24 @@ class Command(BaseCommand):
                 defaults={
                     "marker": teacher,
                     "mark": mark_val,
-                    "feedback": f"Verified rubric alignment for {title}.",
+                    "feedback": feedback_text,
                     "status": status_val,
-                    "published": is_pub,
                     "approved_by": manager if is_locked_state else None,
                     "approved_at": timezone.now() if is_locked_state else None,
                 },
             )
 
-        if not BackupStatus.objects.exists():
+        if options["with_demo_backup"] and not BackupStatus.objects.exists():
             BackupStatus.objects.create(
-                status="VERIFIED",
-                archive_sha256=hashlib.sha256(b"campusshield-t7-verified-snapshot").hexdigest(),
+                status="DEMO",
+                archive_sha256="0" * 64,
                 rpo_hours=24.0,
-                rto_seconds=2.15,
-                notes="Encrypted restic snapshot verified on separate encrypted Samsung T7 volume (2.15s restore drill).",
+                rto_seconds=0.0,
+                notes="Sample local placeholder row (not a live T7 backup).",
             )
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Seeded CampusShield fictional demo data (5 accounts, KH6000CMD offering, 4 grade workflow states)."
+                "Seeded fictional demo data (5 accounts, KH6000CMD section, 4 lab assignments)."
             )
         )

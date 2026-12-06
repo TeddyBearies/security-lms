@@ -1,0 +1,34 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+
+{% block title %}Roster · {{ offering.course.title }}{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{% static 'lms/css/instructor/roster.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="page-container">
+        <a href="{% url 'course' offering.pk %}" class="back-link">← Back to course</a>
+        <h1 class="page-title">Roster: {{ offering.course.title }}</h1>
+        <p class="page-lead">{{ offering.section }}</p>
+        {% if can_manage_access %}
+            <p><a href="{% url 'registry_membership' %}">Manage course access</a></p>
+        {% endif %}
+
+        <h2>Enrolled students</h2>
+        {% if students %}
+            <ul class="roster-list">
+                {% for membership in students %}
+                    <li class="roster-item">
+                        <span>
+                            {{ membership.account.get_full_name|default:membership.account.username }}
+                            ({{ membership.account.username }})
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted">No students are enrolled in this section yet.</p>
+        {% endif %}
+    </div>
+{% endblock %}

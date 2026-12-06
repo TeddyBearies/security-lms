@@ -1,48 +1,117 @@
-.homepage { display: grid; gap: clamp(1rem, 2vw, 1.5rem); }
-.homepage-header {
-    position: relative;
-    isolation: isolate;
+.homepage {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 56rem;
+    width: 100%;
+    margin: 0 auto;
+}
+
+/* Two-column hero card: sign-in prompt on the left, campus artwork on the right */
+.homepage-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
     overflow: hidden;
-    padding: clamp(2.25rem, 4vw, 3.5rem) var(--gutter);
-    border: 1px solid #cedde9;
-    border-radius: var(--radius);
-    background: #eaf2f8;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+}
+
+.homepage-main {
+    padding: var(--space-7) var(--space-6);
     text-align: center;
 }
-.homepage-header::before, .homepage-header::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    right: -7.5rem;
-    bottom: -14rem;
-    width: 24rem;
-    height: 24rem;
-    border: 1px solid #cfdfe9;
-    border-radius: 50%;
+
+.homepage-header {
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid var(--border-color);
 }
-.homepage-header::after { right: -10rem; bottom: -11.5rem; }
+
 .homepage-header h1 {
-    margin: 0;
+    margin: 0 auto;
+    max-width: 18ch;
     color: var(--navy);
-    font-size: clamp(2rem, 1.5rem + 2.7vw, 3.55rem);
-    letter-spacing: -.035em;
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    letter-spacing: -0.03em;
     line-height: 1.15;
     text-wrap: balance;
 }
-.tagline { margin: .8rem 0 0; color: var(--secondary-color); font-size: clamp(1rem, .9rem + .45vw, 1.25rem); }
-.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-.feature, .get-started {
-    padding: clamp(1.25rem, 2.2vw, 2rem);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius);
-    background: white;
+
+.tagline {
+    margin: var(--space-2) auto 0;
+    max-width: 36ch;
+    color: var(--secondary-color);
+    font-size: var(--text-base);
+    line-height: var(--leading-snug);
 }
-.feature h2 { margin-bottom: .45rem; color: var(--link-color); font-size: 1.15rem; }
-.feature p { max-width: 38ch; text-wrap: pretty; }
-.feature p, .get-started p { color: var(--secondary-color); }
-.get-started { text-align: center; }
-.button-group { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; margin-top: 1rem; }
-.get-started p { margin-top: 1rem; font-size: .9375rem; }
-@media (max-width: 44rem) {
-    .features { grid-template-columns: 1fr; gap: .75rem; }
+
+.get-started {
+    padding-top: var(--space-5);
+}
+
+.get-started h2 {
+    margin-bottom: var(--space-1);
+    color: var(--navy);
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.get-started p {
+    margin: var(--space-3) auto 0;
+    color: var(--secondary-color);
+    font-size: var(--text-sm);
+}
+
+.button-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+
+.button-group .btn-large {
+    min-width: 14rem;
+    min-height: 3.125rem;
+    padding: 0.75rem 2.25rem;
+    font-size: var(--text-lg);
+}
+
+.recovery-link {
+    font-size: var(--text-sm);
+    color: var(--secondary-color);
+}
+
+.recovery-link:hover { color: var(--primary-color); }
+
+.homepage-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    padding: var(--space-6);
+    background: radial-gradient(95% 95% at 50% 45%, #e4effc 0%, #f5f9fe 75%);
+    border-left: 1px solid var(--border-color);
+}
+
+.homepage-illustration {
+    display: block;
+    width: 100%;
+    max-width: 22rem;
+    height: auto;
+    object-fit: contain;
+}
+
+@media (max-width: 48rem) {
+    .homepage-hero { grid-template-columns: 1fr; }
+    .homepage-main { padding: var(--space-6) var(--space-4); }
+    .homepage-visual {
+        order: -1;
+        padding: var(--space-5) var(--space-4);
+        border-left: 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .homepage-illustration { max-width: 16rem; }
 }

@@ -1,12 +1,14 @@
+{% load static %}
 <header class="site-header">
     <div class="container">
         <div class="site-branding">
-            <a class="site-title" href="{{ home_url }}">{{ site_name }}</a>
-            <span class="site-tagline">Empowering Your Learning Journey</span>
+            <a class="site-brand" href="{% url 'home' %}">
+                <img class="site-logo" src="{% static 'lms/img/logo-horizontal.png' %}" alt="{{ site_name }}">
+            </a>
         </div>
         <nav class="site-nav" aria-label="Main navigation">
             <ul>
-                {% include site_nav_template %}
+                {% include "partials/nav.html" %}
             </ul>
         </nav>
     </div>

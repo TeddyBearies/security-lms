@@ -1,16 +1,29 @@
-from django.templatetags.static import static
-from django.urls import reverse
+"""Shared template context values used across the site layout."""
+
 from django.utils import timezone
 
 
+def _active_nav_section(path):
+    """Map the current URL path to the top navigation tab that should be highlighted."""
+    if path == "/":
+        return "home"
+    if path.startswith("/help/"):
+        return "help"
+    if path.startswith("/profile/"):
+        return "profile"
+    if path.startswith("/privacy/"):
+        return "privacy"
+    if path.startswith("/registry/"):
+        return "registry"
+    if path.startswith("/audit/"):
+        return "audit"
+    return ""
+
+
 def site_layout(request):
-    # Share one clean site layout across every page in the portal.
+    """Provide global site branding, year, and active nav tab to every template."""
     return {
         "site_name": "CampusShield LMS",
         "current_year": timezone.localdate().year,
-        "home_url": reverse("home"),
-        "base_css": static("lms/css/base.css"),
-        "site_css": static("lms/css/layouts/site.css"),
-        "site_nav_template": "lms/student_nav.html",
-        "site_messages_template": "lms/messages.html",
+        "active_section": _active_nav_section(request.path),
     }

@@ -1,0 +1,46 @@
+{% extends "layouts/site.html" %}
+{% load static %}
+
+{% block title %}{{ offering.course.title }}{% endblock %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{% static 'lms/css/student/course.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="course-detail">
+        <div class="course-header">
+            <h1>{{ offering.course.title }}</h1>
+        </div>
+        {% if offering.course.description %}
+            <p class="course-description">{{ offering.course.description }}</p>
+        {% endif %}
+
+        <p class="course-meta-line">
+            <span>{{ offering.section }} · {{ enrolled }} enrolled</span>
+            {% if show_roster %}
+                <a href="{% url 'roster' offering.pk %}">View roster</a>
+            {% endif %}
+        </p>
+
+        {% if teacher %}
+            <div class="action-bar">
+                <a class="btn btn-primary" href="{% url 'assignment_add' offering.pk %}">Create assignment</a>
+                <a class="btn btn-secondary" href="{% url 'content_add' offering.pk %}">Add course content</a>
+            </div>
+        {% endif %}
+
+        {% if show_modules %}
+            <h2 class="section-title">Course modules</h2>
+            {% if modules %}
+                {% for module in modules %}
+                    {% include "courses/module_card.html" %}
+                {% endfor %}
+            {% else %}
+                <p>No materials or assignments are available to you yet.</p>
+            {% endif %}
+        {% endif %}
+
+        <hr>
+        <a href="{% url 'home' %}" class="back-link">← Back to dashboard</a>
+    </div>
+{% endblock %}

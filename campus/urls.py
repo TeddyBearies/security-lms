@@ -1,3 +1,5 @@
+"""URL routing for CampusShield LMS."""
+
 from django.contrib.auth.views import LogoutView
 from django.urls import include, path
 from django.views.generic import TemplateView
@@ -6,17 +8,20 @@ from two_factor.urls import urlpatterns as two_factor_urls
 from lms.views import accounts, assessments, corrections, courses, privacy, registry
 
 urlpatterns = [
+    # Public home, sign-in (with TOTP), logout, help, and account recovery
     path("", courses.home, name="home"),
     path("", include(two_factor_urls)),
     path("logout/", LogoutView.as_view(), name="logout"),
-    path("help/", TemplateView.as_view(template_name="lms/help.html"), name="help"),
+    path("help/", TemplateView.as_view(template_name="pages/help.html"), name="help"),
     path(
         "recovery/<uidb64>/<token>/",
         accounts.RecoveryConfirm.as_view(),
         name="recovery",
     ),
-    path("courses/<int:pk>/roster/", courses.roster, name="roster"),
+    path("profile/", accounts.profile, name="profile"),
+    # Courses, rosters, and course materials
     path("courses/<int:pk>/", courses.course, name="course"),
+    path("courses/<int:pk>/roster/", courses.roster, name="roster"),
     path(
         "courses/<int:pk>/content/add/",
         courses.author,
@@ -30,27 +35,32 @@ urlpatterns = [
         name="assignment_add",
     ),
     path("materials/<int:pk>/edit/", courses.edit_content, name="content_edit"),
-    path("assessments/<int:pk>/", assessments.assignment, name="assignment"),
-    path("assessments/<int:pk>/edit/", courses.edit_assignment, name="assignment_edit"),
-    path("submissions/<int:pk>/mark/", assessments.mark, name="mark"),
-    path("grades/<int:pk>/approve/", assessments.approve_grade, name="approve_grade"),
-    path(
-        "submissions/<int:pk>/download/",
-        assessments.download,
-        {"kind": "work"},
-        name="work_file",
-    ),
     path(
         "materials/<int:pk>/download/",
         assessments.download,
         {"kind": "material"},
         name="material_file",
     ),
-    # Data subject privacy portal (Egypt PDPL 151/2020 & conditional GDPR/FERPA)
+    # Assignments, submissions, marking, and grade approval
+    path("assessments/<int:pk>/", assessments.assignment, name="assignment"),
+    path(
+        "assessments/<int:pk>/edit/",
+        assessments.edit_assignment,
+        name="assignment_edit",
+    ),
+    path("submissions/<int:pk>/mark/", assessments.mark, name="mark"),
+    path(
+        "submissions/<int:pk>/download/",
+        assessments.download,
+        {"kind": "work"},
+        name="work_file",
+    ),
+    path("grades/<int:pk>/approve/", assessments.approve_grade, name="approve_grade"),
+    # Privacy portal and data exports
     path("privacy/", privacy.privacy_portal, name="privacy_portal"),
     path("privacy/export/", privacy.privacy_export, name="privacy_export"),
-    # Profile, Registry & Security Audit Dashboard
-    path("profile/", corrections.profile, name="profile"),
+    # Department Registry, verified corrections, and security audit log
+    path("registry/", registry.registry, name="registry"),
     path("registry/corrections/", corrections.directory, name="corrections"),
     path(
         "registry/accounts/<int:pk>/correct/",
@@ -64,7 +74,6 @@ urlpatterns = [
         {"kind": "course"},
         name="correct_course",
     ),
-    path("registry/", registry.registry, name="registry"),
     path(
         "registry/accounts/",
         registry.create_record,

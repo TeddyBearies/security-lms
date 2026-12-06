@@ -42,7 +42,7 @@ Destroying test database for alias 'default'...
 Found 50 test(s).
 System check identified no issues (0 silenced).
 
-=== 4. Live HTTPS Security Headers & Option 2 Surface Verification (Host: campusshield.internal) ===
+=== 4. Live HTTPS Security Headers & Web Surface Verification (Host: campusshield.internal) ===
 HTTP/1.1 200 OK
 Server:
 Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
