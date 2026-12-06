@@ -3,7 +3,7 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from lms.events import record
+from lms.security.audit import record
 from lms.models import Account, Department
 
 

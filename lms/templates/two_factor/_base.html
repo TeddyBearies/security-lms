@@ -1,6 +1,8 @@
 {% extends "layouts/site.html" %}
 {% block content %}
     <div class="page-container">
-        {% block two_factor_content %}{% endblock %}
+        <div class="surface-card two-factor-panel">
+            {% block two_factor_content %}{% endblock %}
+        </div>
     </div>
 {% endblock %}

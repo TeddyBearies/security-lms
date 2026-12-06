@@ -1,4 +1,6 @@
-"""Request middlewares for session limits, security headers, 403 logging, and staff MFA."""
+"""Django runs these checks in the order listed in campus/settings.py, after
+authentication and OTP middleware have identified the user and their device.
+"""
 
 import time
 
@@ -10,13 +12,13 @@ from django.shortcuts import redirect
 from django.views.decorators.cache import add_never_cache_headers
 from django_otp import user_has_device
 
-from .events import record
-from .policy import requires_mfa
-from .security import device_fingerprint
+from .audit import record
+from .permissions import requires_mfa
+from .fingerprint import device_fingerprint
 
 
 class SessionSecurityMiddleware:
-    """Enforce the 8-hour hard session limit and stop stolen session cookies."""
+    """End a session when its time limit expires or its browser family or subnet changes."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -99,7 +101,6 @@ class SecurityHeadersMiddleware:
             "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         )
         response["X-Content-Type-Options"] = "nosniff"
-        # "same-origin" strips cross-site referrers while keeping same-origin Origin headers intact.
         response["Referrer-Policy"] = "same-origin"
         return response
 

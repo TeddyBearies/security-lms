@@ -12,7 +12,7 @@ from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from lms.files import store_upload
+from lms.security.uploads import store_upload
 from lms.models import (
     Account,
     Assignment,
@@ -91,7 +91,7 @@ class SecurityAndPrivacyTests(LMSTestCase):
             validator.validate("Any-Offline-Password-2026!")
             mock_open.assert_not_called()
 
-        digest = hashlib.sha1(b"Breached-Example-2026!").hexdigest().upper()
+        digest = hashlib.sha1(b"Breached-Example-2026!", usedforsecurity=False).hexdigest().upper()
         prefix, suffix = digest[:5], digest[5:]
 
         class FakeResponse:

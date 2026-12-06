@@ -3,19 +3,24 @@
 {% block content %}
     <div class="page-container">
         <a class="back-link" href="{% url 'registry' %}">← Academic registry</a>
-        <h1>Registry corrections</h1>
-        <p class="page-lead">{{ user.department }}</p>
+        <h1>Correct accounts &amp; courses</h1>
+        <p class="page-lead">
+            <strong>{{ user.department }}</strong> · Click any ordinary account or course below to edit details after verifying identity. Open student correction requests appear first.
+        </p>
 
-        <h2>Accounts</h2>
+        <h2>Ordinary accounts</h2>
         <ul class="record-list">
             {% for person in people %}
                 <li>
                     <span>
-                        <a href="{% url 'correct_account' person.pk %}">{{ person.username }}</a>
-                        {{ person.get_full_name }}
+                        <a href="{% url 'correct_account' person.pk %}"><strong>{{ person.username }}</strong></a>
+                        {% if person.get_full_name %} — {{ person.get_full_name }}{% endif %}
+                        {% if person.email %}<span class="text-muted">({{ person.email }})</span>{% endif %}
                     </span>
                     {% if person.correction_requested_at %}
-                        <span class="record-meta">Requested {{ person.correction_requested_at }}</span>
+                        <span class="status-badge status-badge-warning">Correction requested {{ person.correction_requested_at|date:"M j, Y" }}</span>
+                    {% else %}
+                        <span class="record-meta">Click to edit</span>
                     {% endif %}
                 </li>
             {% empty %}
@@ -23,13 +28,20 @@
             {% endfor %}
         </ul>
 
-        <h2>Courses</h2>
-        <ul class="record-list">
-            {% for course in courses %}
-                <li><a href="{% url 'correct_course' course.pk %}">{{ course }}</a></li>
-            {% empty %}
-                <li class="text-muted">No courses in this department.</li>
-            {% endfor %}
-        </ul>
+        <div class="section-block">
+            <h2>Courses</h2>
+            <ul class="record-list">
+                {% for course in courses %}
+                    <li>
+                        <span>
+                            <a href="{% url 'correct_course' course.pk %}"><strong>{{ course.code }}</strong> — {{ course.title }}</a>
+                        </span>
+                        <span class="record-meta">Click to edit</span>
+                    </li>
+                {% empty %}
+                    <li class="text-muted">No courses in this department.</li>
+                {% endfor %}
+            </ul>
+        </div>
     </div>
 {% endblock %}

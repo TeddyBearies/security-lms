@@ -1,4 +1,6 @@
-"""Sliding-window rate limiter with exponential backoff for recovery links."""
+"""RecoveryConfirm in views/accounts.py uses these counters for invalid recovery links.
+Axes handles failed password sign-ins separately.
+"""
 
 from datetime import timedelta
 

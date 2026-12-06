@@ -1,4 +1,7 @@
-"""Private upload checks, antivirus scanning, and integrity verification for coursework files."""
+"""Course materials and student submissions share the same upload checks.
+The download view in lms/views/assessments.py checks access before asking this module
+to read the private file and verify its contents.
+"""
 
 import hashlib
 import os
@@ -11,7 +14,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db.models import Sum
 
-from .models import Account, Document
+from ..models import Account, Document
 
 MAX_FILE = 10 * 1024 * 1024  # 10 MB per upload
 QUOTA = 100 * 1024 * 1024  # 100 MB total per account

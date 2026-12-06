@@ -5,20 +5,255 @@
     <div class="page-container">
         <div class="page-header-row">
             <img class="page-icon" src="{% static 'lms/img/student-management.png' %}" alt="" aria-hidden="true">
-            <h1>Academic registry</h1>
+            <h1>{% if user.administrator and not user.department_manager %}IT Access Registry{% else %}Academic registry{% endif %}</h1>
         </div>
-        <ul class="nav-list">
-            {% if user.department_manager %}
-                <li><a href="{% url 'registry_accounts' %}">Create an account</a></li>
-                <li><a href="{% url 'corrections' %}">Correct accounts and courses</a></li>
-                <li><a href="{% url 'registry_courses' %}">Create a course</a></li>
-                <li><a href="{% url 'registry_offerings' %}">Open a course section</a></li>
-                <li><a href="{% url 'registry_membership' %}">Manage course access</a></li>
+
+        {% if user.department_manager %}
+            <p class="page-lead">
+                <strong>{{ user.department }}</strong> · Department Manager. Create student and teacher accounts, open courses and term sections, enroll users, and review profile corrections.
+            </p>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Department accounts</span>
+                    <span class="metric-value">{{ dept_metrics.accounts }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Courses</span>
+                    <span class="metric-value">{{ dept_metrics.courses }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Open sections</span>
+                    <span class="metric-value">{{ dept_metrics.sections }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Pending corrections</span>
+                    <span class="metric-value">{{ dept_metrics.pending_corrections }}</span>
+                </div>
+            </div>
+
+            <h2>Department actions</h2>
+            <div class="action-card-grid">
+                <a class="action-card" href="{% url 'registry_accounts' %}">
+                    <span class="action-card-title">1. Create an account <span>→</span></span>
+                    <span class="action-card-desc">Add a new student or teacher to {{ user.department }}. Passwords start inactive until activated via recovery link.</span>
+                </a>
+                <a class="action-card" href="{% url 'registry_membership' %}">
+                    <span class="action-card-title">2. Enroll students &amp; assign teachers <span>→</span></span>
+                    <span class="action-card-desc">Grant or revoke Student or Teacher access on a course section.</span>
+                </a>
+                <a class="action-card" href="{% url 'registry_courses' %}">
+                    <span class="action-card-title">3. Create a course <span>→</span></span>
+                    <span class="action-card-desc">Add a new course code and title under {{ user.department }}.</span>
+                </a>
+                <a class="action-card" href="{% url 'registry_offerings' %}">
+                    <span class="action-card-title">4. Open a course section <span>→</span></span>
+                    <span class="action-card-desc">Create a term/section (e.g. Fall 2026) under an existing course so students can enroll.</span>
+                </a>
+                <a class="action-card" href="{% url 'corrections' %}">
+                    <span class="action-card-title">5. Correct accounts &amp; courses <span>→</span></span>
+                    <span class="action-card-desc">Review profile correction requests or edit names, emails, and course descriptions.</span>
+                </a>
+            </div>
+
+            <div class="section-block">
+                <div class="section-block-head">
+                    <h2>Department accounts</h2>
+                    <a href="{% url 'registry_accounts' %}">+ Create account</a>
+                </div>
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Course roles</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in dept_accounts %}
+                                <tr>
+                                    <td><strong>{{ row.account.username }}</strong></td>
+                                    <td>{{ row.account.get_full_name|default:"—" }}</td>
+                                    <td>{{ row.account.email|default:"—" }}</td>
+                                    <td>{{ row.roles }}</td>
+                                    <td>
+                                        <span class="status-badge {% if row.status == 'Active' %}status-badge-success{% elif row.status == 'Disabled' %}status-badge-danger{% else %}status-badge-warning{% endif %}">
+                                            {{ row.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if row.can_activate %}
+                                            {% if row.status == 'Needs activation link' %}
+                                                <a class="btn btn-primary btn-sm" href="{% url 'registry_activate' row.account.pk %}">Issue QR link</a>
+                                            {% else %}
+                                                <a href="{% url 'registry_activate' row.account.pk %}">Reset link</a>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="6" class="text-muted">No accounts in {{ user.department }} yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section-block">
+                <div class="section-block-head">
+                    <h2>Open course sections</h2>
+                    <a href="{% url 'registry_offerings' %}">+ Open section</a>
+                </div>
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Course title</th>
+                                <th>Section</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sec in dept_sections %}
+                                <tr>
+                                    <td><strong>{{ sec.course.code }}</strong></td>
+                                    <td>{{ sec.course.title }}</td>
+                                    <td>{{ sec.section }}</td>
+                                    <td><a href="{% url 'course' sec.pk %}">Open section →</a></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="4" class="text-muted">No sections open yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if user.administrator %}
+            {% if not user.department_manager %}
+                <p class="page-lead">
+                    System-wide IT Administrator controls. Grant or revoke staff roles, disable compromised accounts, and assign read-only course reviewers.
+                </p>
+                <div class="role-banner">
+                    <span class="status-badge">Separation of Duties</span>
+                    <span>Creating students, courses, and enrollments is restricted to Department Managers so IT cannot alter academic records.</span>
+                </div>
             {% endif %}
-            {% if user.administrator %}
-                <li><a href="{% url 'registry_read_only' %}">Manage read-only course access</a></li>
-                <li><a href="{% url 'registry_staff' %}">Manage staff access</a></li>
-            {% endif %}
-        </ul>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Total accounts</span>
+                    <span class="metric-value">{{ it_metrics.total_accounts }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Privileged staff</span>
+                    <span class="metric-value">{{ it_metrics.privileged_staff }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Read-only reviewers</span>
+                    <span class="metric-value">{{ it_metrics.readonly_assignments }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Disabled accounts</span>
+                    <span class="metric-value">{{ it_metrics.disabled_accounts }}</span>
+                </div>
+            </div>
+
+            <h2>IT administration actions</h2>
+            <div class="action-card-grid">
+                <a class="action-card" href="{% url 'registry_staff' %}">
+                    <span class="action-card-title">Manage staff access <span>→</span></span>
+                    <span class="action-card-desc">Grant or revoke Department Manager, IT Administrator, Audit Reader, or disable an account (kills sessions immediately).</span>
+                </a>
+                <a class="action-card" href="{% url 'registry_read_only' %}">
+                    <span class="action-card-title">Manage read-only course access <span>→</span></span>
+                    <span class="action-card-desc">Assign or revoke External Examiner (view submissions/marks) or Summary Viewer (metadata only) on any course section.</span>
+                </a>
+                <a class="action-card" href="{% url 'audit' %}">
+                    <span class="action-card-title">Security &amp; Audit Dashboard <span>→</span></span>
+                    <span class="action-card-desc">Monitor failed logins, 403 denials, session drift alerts, active sessions, and encrypted backup health.</span>
+                </a>
+            </div>
+
+            <div class="section-block">
+                <div class="section-block-head">
+                    <h2>All accounts &amp; staff privileges</h2>
+                    <a href="{% url 'registry_staff' %}">Change privileges →</a>
+                </div>
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Privileges</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in staff_rows %}
+                                <tr>
+                                    <td><strong>{{ row.account.username }}</strong></td>
+                                    <td>{{ row.account.get_full_name|default:"—" }}</td>
+                                    <td>{{ row.account.department|default:"—" }}</td>
+                                    <td>
+                                        <div class="badge-group">
+                                            {% for label, cls in row.badges %}
+                                                <span class="status-badge {{ cls }}">{{ label }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="status-badge {% if row.status == 'Active' %}status-badge-success{% elif row.status == 'Disabled' %}status-badge-danger{% else %}status-badge-warning{% endif %}">
+                                            {{ row.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section-block">
+                <div class="section-block-head">
+                    <h2>Active read-only course assignments</h2>
+                    <a href="{% url 'registry_read_only' %}">Assign reviewer →</a>
+                </div>
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Name</th>
+                                <th>Course section</th>
+                                <th>Read-only role</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in readonly_memberships %}
+                                <tr>
+                                    <td><strong>{{ m.account.username }}</strong></td>
+                                    <td>{{ m.account.get_full_name|default:"—" }}</td>
+                                    <td>{{ m.offering }}</td>
+                                    <td><span class="status-badge status-badge-neutral">{{ m.get_role_display }}</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="4" class="text-muted">No Examiner or Summary assignments yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

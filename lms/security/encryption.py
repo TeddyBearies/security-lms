@@ -1,4 +1,4 @@
-"""Column-level AES-256-GCM encryption for sensitive grade feedback."""
+"""Grade.feedback uses EncryptedTextField so marking views can read and write ordinary text."""
 
 import base64
 import binascii
@@ -14,9 +14,9 @@ from django.db import models
 def _pii_encryption_key():
     """Return the 32-byte (256-bit) key used for AES-256-GCM field encryption.
 
-    In production, pass a 32-byte URL-safe base64 key in LMS_PII_KEY (or a
-    passphrase of at least 32 characters). For local dev and tests, derive a
-    repeatable key from DJANGO_SECRET_KEY so setup stays simple.
+    When set in production, LMS_PII_KEY must decode to 32 bytes. When it is
+    unset, the key is derived from Django's secret key. Restoring feedback
+    requires the same key material that was used to save it.
     """
     raw_key = os.getenv("LMS_PII_KEY", "").strip()
     if raw_key:

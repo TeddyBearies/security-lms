@@ -1,58 +1,147 @@
-Run started:2026-12-05 15:48:54.099439+00:00
+Run started:2026-12-06 20:59:53.045324+00:00
 
 Test results:
 >> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
    Severity: Low   Confidence: High
    CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
    More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
-   Location: lms/files.py:5:0
-4	import os
-5	import subprocess
-6	import zipfile
+   Location: lms/security/uploads.py:8:0
+7	import os
+8	import subprocess
+9	import zipfile
 
 --------------------------------------------------
 >> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
    Severity: Low   Confidence: High
    CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
    More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
-   Location: lms/files.py:92:17
-91	    try:
-92	        result = subprocess.run(
-93	            [settings.CLAMDSCAN, "--no-summary", "-"],
-94	            input=data,
-95	            capture_output=True,
-96	            timeout=30,
-97	            check=False,
-98	        )
-99	    except (OSError, subprocess.TimeoutExpired) as exc:
+   Location: lms/security/uploads.py:102:17
+101	    try:
+102	        result = subprocess.run(
+103	            [settings.CLAMDSCAN, "--no-summary", "-"],
+104	            input=data,
+105	            capture_output=True,
+106	            timeout=30,
+107	            check=False,
+108	        )
+109	    except (OSError, subprocess.TimeoutExpired) as exc:
 
 --------------------------------------------------
->> Issue: [B110:try_except_pass] Try, Except, Pass detected.
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Student-Password-Redirect-2026!'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/tests/test_auth_and_recovery.py:97:19
+96	        student = self._create_pending_student("student-redirect")
+97	        password = "Student-Password-Redirect-2026!"
+98	        student.set_password(password)
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'CampusShield-Fictional-Teacher-2026!'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/tests/test_auth_and_recovery.py:228:19
+227	    def test_staff_must_enrol_and_verify_totp_and_cannot_disable_mfa(self):
+228	        password = "CampusShield-Fictional-Teacher-2026!"
+229	        self.teacher.set_password(password)
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'CampusShield-Backup-Code-Test-2026!'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/tests/test_auth_and_recovery.py:310:19
+309	    def test_backup_code_is_single_use(self):
+310	        password = "CampusShield-Backup-Code-Test-2026!"
+311	        self.teacher.set_password(password)
+
+--------------------------------------------------
+>> Issue: [B106:hardcoded_password_funcarg] Possible hardcoded password: 'ONCECODE'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html
+   Location: lms/tests/test_auth_and_recovery.py:315:16
+314	        backup = StaticDevice.objects.create(user=self.teacher, name="backup")
+315	        token = backup.token_set.create(token="ONCECODE")
+316	        login_url = reverse("two_factor:login")
+
+--------------------------------------------------
+>> Issue: [B106:hardcoded_password_funcarg] Possible hardcoded password: 'OTHERONE'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html
+   Location: lms/tests/test_auth_and_recovery.py:341:8
+340	        # Replaying the already-used code must fail.
+341	        backup.token_set.create(token="OTHERONE")
+342	        self.client.get(login_url)
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'CampusShield-Audit-Secret-2026!'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/tests/test_permissions_and_registry.py:364:20
+363	    def test_sanitised_audit_trail_records_key_events_without_secrets(self):
+364	        secret_pw = "CampusShield-Audit-Secret-2026!"
+365	        pdf_v1 = make_minimal_pdf("CONFIDENTIAL-SUBMISSION-BODY-V1")
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'CampusShield-Strong-Pass-2026!'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/tests/test_security_and_privacy.py:38:23
+37	        cls.dept = Department.objects.create(name="Computer Science")
+38	        cls.password = "CampusShield-Strong-Pass-2026!"
+39	        cls.student = Account.objects.create_user(
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Private marking note: strong threat model.'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/tests/test_security_and_privacy.py:134:26
+133	        )
+134	        secret_feedback = "Private marking note: strong threat model."
+135	        grade = Grade.objects.create(
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'bad-token-123'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: lms/tests/test_security_and_privacy.py:233:48
+232	        bad_recovery = reverse(
+233	            "recovery", kwargs={"uidb64": "MQ", "token": "bad-token-123"}
+234	        )
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
    Severity: Low   Confidence: High
-   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
-   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html
-   Location: lms/security/encryption.py:26:8
-25	                return decoded
-26	        except Exception:
-27	            pass
-28	        return hashlib.sha256(raw_key.encode("utf-8")).digest()
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: lms/tests/test_submissions_and_grades.py:4:0
+3	import hashlib
+4	import subprocess
+5	from datetime import timedelta
 
 --------------------------------------------------
 
 Code scanned:
-	Total lines of code: 3215
+	Total lines of code: 5578
 	Total lines skipped (#nosec): 0
 	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 3
 
 Run metrics:
 	Total issues (by severity):
 		Undefined: 0
-		Low: 3
+		Low: 12
 		Medium: 0
 		High: 0
 	Total issues (by confidence):
 		Undefined: 0
 		Low: 0
-		Medium: 0
+		Medium: 9
 		High: 3
 Files skipped (0):

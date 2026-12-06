@@ -10,7 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
 
-from lms.files import store_upload
+from lms.security.uploads import store_upload
 from lms.models import (
     Account,
     Assignment,
@@ -96,9 +96,9 @@ class SubmissionAndGradeTests(LMSTestCase):
         # Rejected uploads preserve the original submission file.
         self.sign_in(self.student)
         self.assertContains(self._upload(b"not a pdf", "fake.pdf"), "Choose a PDF")
-        with patch("lms.files.MAX_FILE", len(pdf_v2) - 1):
+        with patch("lms.security.uploads.MAX_FILE", len(pdf_v2) - 1):
             self.assertContains(self._upload(pdf_v2, "big.pdf"), "storage limit")
-        with patch("lms.files.QUOTA", len(pdf_v2) - 1):
+        with patch("lms.security.uploads.QUOTA", len(pdf_v2) - 1):
             self.assertContains(self._upload(pdf_v2, "quota.pdf"), "storage limit")
 
         self.scanner.return_value.returncode = 1

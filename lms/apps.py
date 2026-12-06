@@ -5,4 +5,4 @@ class LmsConfig(AppConfig):
     name = "lms"
 
     def ready(self):
-        from . import events  # noqa: F401
+        from .security import audit  # noqa: F401

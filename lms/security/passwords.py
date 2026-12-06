@@ -1,4 +1,4 @@
-"""Password hashing (Argon2id) and breached-password screening (HIBP k-anonymity)."""
+"""Django loads these classes through PASSWORD_HASHERS and AUTH_PASSWORD_VALIDATORS in campus/settings.py."""
 
 import hashlib
 import urllib.error
@@ -40,7 +40,7 @@ class HIBPPasswordValidator:
         try:
             response_text = self._fetch_range(prefix)
         except (OSError, urllib.error.URLError, TimeoutError):
-            # Don't block sign-up or password reset if the external HIBP API is down.
+            # A lookup outage still lets the user set a password that passes Django's other checks.
             return
 
         for line in response_text.splitlines():

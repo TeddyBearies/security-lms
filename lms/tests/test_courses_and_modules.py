@@ -256,7 +256,7 @@ class CourseAndModuleTests(LMSTestCase):
             account=self.outsider, offering=self.section, role=Membership.TEACHER
         )
         self.sign_in(self.outsider, verified=True)
-        with patch("lms.files.QUOTA", len(pdf) - 1):
+        with patch("lms.security.uploads.QUOTA", len(pdf) - 1):
             over = self.client.post(
                 url, {**fields, "attachment": SimpleUploadedFile("handout.pdf", pdf)}
             )

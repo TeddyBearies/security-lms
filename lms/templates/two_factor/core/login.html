@@ -26,7 +26,15 @@
             {{ wizard.form.password.errors }}
             {% include "partials/login_fields.html" with identity_label="University code" identity_type="text" identity_id=wizard.form.username.id_for_label identity_name=wizard.form.username.html_name identity_value=wizard.form.username.value|default_if_none:"" placeholder="" password_id=wizard.form.password.id_for_label password_name=wizard.form.password.html_name %}
         {% else %}
-            {{ wizard.form.as_div }}
+            {{ wizard.form.non_field_errors }}
+            {% for field in wizard.form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+            {% for field in wizard.form.visible_fields %}
+                <div class="form-group">
+                    {{ field.label_tag }}{{ field }}
+                    {% if field.help_text %}<small id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text }}</small>{% endif %}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
         {% endif %}
         <button type="submit" class="btn btn-primary btn-block">
             {% if wizard.steps.current == "auth" %}Sign in{% else %}Verify code{% endif %}

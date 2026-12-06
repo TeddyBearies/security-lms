@@ -6,8 +6,9 @@ from django.contrib.sessions.models import Session
 def revoke_user_sessions(account):
     """Immediately delete every active browser session belonging to this account.
 
-    Called whenever an account is deactivated, loses a staff privilege,
-    completes recovery, loses an authenticator device, or is anonymised.
+    Registry calls this when it withdraws staff privileges or disables an account.
+    Password recovery, lost-device recovery and privacy erasure also use it to
+    sign the account out on other browsers.
     """
     target_id = str(account.pk)
     for session in Session.objects.all():

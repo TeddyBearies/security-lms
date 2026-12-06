@@ -8,10 +8,10 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
-from ..events import record
+from ..security.audit import record
 from ..forms import AccountCorrectionForm, CourseCorrectionForm
 from ..models import Account, Course
-from ..policy import ordinary_accounts
+from ..security.permissions import ordinary_accounts
 
 
 @login_required

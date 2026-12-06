@@ -10,9 +10,9 @@ from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from ..events import record
+from ..security.audit import record
 from ..models import Account
-from ..policy import ordinary_accounts
+from ..security.permissions import ordinary_accounts
 from ..security import revoke_user_sessions
 from ..security.rate_limit import (
     check_rate_limit,
@@ -22,7 +22,7 @@ from ..security.rate_limit import (
 
 
 class RecoveryConfirm(PasswordResetConfirmView):
-    """Single-use password activation and recovery page with rate limiting."""
+    """Redeem the link printed by recovery_link or shown by Registry during activation."""
 
     template_name = "auth/recover.html"
     success_url = reverse_lazy("two_factor:login")

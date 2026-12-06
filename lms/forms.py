@@ -115,12 +115,29 @@ class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
         fields = ["code", "title", "description"]
+        widgets = {
+            "code": forms.TextInput(attrs={"placeholder": "e.g. KH6000CMD"}),
+            "title": forms.TextInput(attrs={"placeholder": "e.g. Security of Systems"}),
+            "description": forms.Textarea(
+                attrs={"placeholder": "Short syllabus overview shown on the course page."}
+            ),
+        }
+        help_texts = {
+            "code": "Unique course code. After creating the course, open a term section so students can enroll.",
+        }
 
 
 class OfferingForm(forms.ModelForm):
     class Meta:
         model = Offering
         fields = ["course", "section"]
+        labels = {"section": "Term / section label"}
+        widgets = {
+            "section": forms.TextInput(attrs={"placeholder": "e.g. Fall 2026 or Spring 2027 / A"}),
+        }
+        help_texts = {
+            "section": "Students and teachers are enrolled into a specific section of a course.",
+        }
 
 
 class AccountForm(forms.ModelForm):
@@ -128,6 +145,26 @@ class AccountForm(forms.ModelForm):
         model = Account
         fields = ["username", "first_name", "last_name", "email"]
         labels = {"username": "University code (sign-in username)"}
+        widgets = {
+            "username": forms.TextInput(attrs={"placeholder": "e.g. student-3 or fac-102"}),
+            "first_name": forms.TextInput(attrs={"placeholder": "First name"}),
+            "last_name": forms.TextInput(attrs={"placeholder": "Last name"}),
+            "email": forms.EmailInput(attrs={"placeholder": "name@campusshield.internal"}),
+        }
+        help_texts = {
+            "username": "Used to sign in. New accounts start with an inactive password until activated via recovery link.",
+        }
+
+
+class AccountChoiceField(forms.ModelChoiceField):
+    """Display readable 'username — Full Name (Department)' labels in admin/registry dropdowns."""
+
+    def label_from_instance(self, obj):
+        name = obj.get_full_name()
+        dept = obj.department.name if obj.department_id else "No department"
+        if name:
+            return f"{obj.username} — {name} ({dept})"
+        return f"{obj.username} ({dept})"
 
 
 class CorrectionForm(forms.ModelForm):
@@ -172,20 +209,41 @@ class CourseCorrectionForm(CorrectionForm):
 
 
 class ScopeForm(forms.Form):
-    account = forms.ModelChoiceField(Account.objects.none())
-    offering = forms.ModelChoiceField(Offering.objects.none())
-    role = forms.ChoiceField(choices=Membership.ROLES)
-    action = forms.ChoiceField(choices=[("grant", "Grant"), ("revoke", "Revoke")])
+    account = AccountChoiceField(
+        Account.objects.none(),
+        label="Person",
+        help_text="Select the account to enroll or remove.",
+    )
+    offering = forms.ModelChoiceField(
+        Offering.objects.none(),
+        label="Course section",
+        help_text="Select the course section.",
+    )
+    role = forms.ChoiceField(
+        choices=Membership.ROLES,
+        label="Course role",
+    )
+    action = forms.ChoiceField(
+        choices=[("grant", "Grant access (enroll / assign)"), ("revoke", "Revoke access (withdraw)")],
+        label="Action",
+    )
 
 
 class StaffForm(forms.Form):
     PRIVILEGE_CHOICES = [
-        ("manager", "Department manager"),
-        ("administrator", "IT administrator"),
-        ("audit_reader", "Audit reader"),
-        ("is_active", "Account active"),
+        ("manager", "Department manager (create accounts/courses, approve grades)"),
+        ("administrator", "IT administrator (manage staff roles, audit, privacy erasure)"),
+        ("audit_reader", "Audit reader (read-only security & audit dashboard)"),
+        ("is_active", "Account active (disable to immediately lock out & end sessions)"),
     ]
 
-    account = forms.ModelChoiceField(Account.objects.none())
-    privilege = forms.ChoiceField(choices=PRIVILEGE_CHOICES, label="Role or status")
-    action = forms.ChoiceField(choices=[("grant", "Enable"), ("revoke", "Disable")])
+    account = AccountChoiceField(
+        Account.objects.none(),
+        label="Account",
+        help_text="Your own account is excluded so you cannot lock yourself out.",
+    )
+    privilege = forms.ChoiceField(choices=PRIVILEGE_CHOICES, label="Role or account status")
+    action = forms.ChoiceField(
+        choices=[("grant", "Enable"), ("revoke", "Disable (revokes active sessions)")],
+        label="Change",
+    )

@@ -1,36 +1,77 @@
 """Views for dashboards, course pages, course materials, and class rosters."""
 
 from django.contrib.auth.decorators import login_required
+from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from ..course_modules import course_modules
-from ..events import record
-from ..files import discard, store_upload
+from ..security.audit import record
+from ..security.uploads import discard, store_upload
 from ..forms import AssignmentForm, ContentForm
-from ..models import Content, Document, Membership, Submission
-from ..policy import manages, privileged, roles, teaching_scope, visible_offerings
+from ..models import (
+    Account,
+    Audit,
+    Content,
+    Course,
+    Document,
+    Membership,
+    Offering,
+    Submission,
+)
+from ..security.permissions import manages, privileged, roles, teaching_scope, visible_offerings
 
 
 def home(request):
-    """Render the public welcome screen or the signed-in user's course dashboard."""
+    """Render the public welcome screen or a role-appropriate signed-in dashboard."""
     if not request.user.is_authenticated:
         return render(request, "pages/home.html")
 
+    user = request.user
     offerings = (
-        visible_offerings(request.user)
+        visible_offerings(user)
         .select_related("course__department")
         .order_by("course__title", "course__code", "section")
     )
-    display_name = request.user.first_name or request.user.username
+    display_name = user.first_name or user.username
 
-    if privileged(request.user):
-        return render(
-            request,
-            "courses/dashboard_staff.html",
-            {"offerings": offerings, "display_name": display_name},
-        )
+    if privileged(user):
+        context = {
+            "offerings": offerings,
+            "display_name": display_name,
+            "is_it_admin": user.administrator,
+            "is_dept_manager": user.department_manager,
+            "is_audit_only": user.audit_reader and not (user.administrator or user.department_manager or offerings.exists()),
+        }
+        if user.administrator or context["is_audit_only"]:
+            since_24h = timezone.now() - timezone.timedelta(hours=24)
+            context["ops_metrics"] = {
+                "total_accounts": Account.objects.count(),
+                "active_sessions": Session.objects.filter(expire_date__gte=timezone.now()).count(),
+                "failed_logins_24h": Audit.objects.filter(
+                    event__in=["login.denied", "recovery.rate_limited"],
+                    created__gte=since_24h,
+                ).count(),
+                "rbac_denials_24h": Audit.objects.filter(
+                    event="access.denied", created__gte=since_24h
+                ).count(),
+                "pending_erasure": Account.objects.filter(
+                    erasure_requested_at__isnull=False, anonymized_at__isnull=True
+                ).count(),
+            }
+        if user.department_manager:
+            context["dept_metrics"] = {
+                "accounts": Account.objects.filter(department_id=user.department_id).count(),
+                "courses": Course.objects.filter(department_id=user.department_id).count(),
+                "sections": Offering.objects.filter(course__department_id=user.department_id).count(),
+                "pending_corrections": Account.objects.filter(
+                    department_id=user.department_id,
+                    correction_requested_at__isnull=False,
+                ).count(),
+            }
+        return render(request, "courses/dashboard_staff.html", context)
     return render(
         request,
         "courses/dashboard_student.html",

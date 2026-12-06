@@ -9,11 +9,11 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from ..events import record
-from ..files import discard, download_filename, store_upload, verify_stored_file
+from ..security.audit import record
+from ..security.uploads import discard, download_filename, store_upload, verify_stored_file
 from ..forms import AssignmentForm, GradeForm, UploadForm
 from ..models import Assignment, Content, Grade, Membership, Submission
-from ..policy import can_approve_grades, manages, roles, teaching_scope
+from ..security.permissions import can_approve_grades, manages, roles, teaching_scope
 
 
 def assessment_access(user, item):

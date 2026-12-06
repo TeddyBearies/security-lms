@@ -173,6 +173,15 @@ class PermissionsAndRegistryTests(LMSTestCase):
 
         # Department manager can create courses/sections in own dept, never outside.
         self.sign_in(self.manager, verified=True)
+        for protected in (self.examiner, self.summary, self.it_admin, self.other_manager):
+            activation = reverse("registry_activate", args=[protected.pk])
+            self.assertEqual(self.client.post(activation, {"identity_verified": "on"}).status_code, 403)
+        activation = reverse("registry_activate", args=[self.teacher.pk])
+        self.assertNotContains(self.client.post(activation), 'aria-label="Account activation link"')
+        issued = self.client.post(activation, {"identity_verified": "on"})
+        self.assertContains(issued, 'aria-label="Account activation link"')
+        self.assertTrue(issued.context["activation_url"].startswith("http://testserver/recovery/"))
+        self.assertTrue(Audit.objects.filter(event="recovery.issued").exists())
         self.assertRedirects(
             self.client.post(
                 create_course,

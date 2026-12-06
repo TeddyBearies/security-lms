@@ -53,7 +53,7 @@ class LMSTestCase(TestCase):
         self.private = Path(root.name)
         self.enterContext(self.settings(PRIVATE_ROOT=self.private))
         if self.mock_clamav:
-            self.scanner = self.enterContext(patch("lms.files.subprocess.run"))
+            self.scanner = self.enterContext(patch("lms.security.uploads.subprocess.run"))
             self.scanner.return_value.returncode = 0
 
     def sign_in(self, user, verified=False, client=None):

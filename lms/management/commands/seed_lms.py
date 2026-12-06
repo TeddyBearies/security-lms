@@ -119,7 +119,7 @@ class Command(BaseCommand):
             }:
                 TOTPDevice.objects.get_or_create(
                     user=user,
-                    name="Demo Authenticator",
+                    name="default",
                     defaults={"confirmed": True},
                 )
 

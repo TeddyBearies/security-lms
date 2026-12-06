@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from ..events import record
+from ..security.audit import record
 from ..models import Account, Grade
 from ..pdf import build_simple_pdf
 from ..security import revoke_user_sessions

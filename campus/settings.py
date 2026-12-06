@@ -31,9 +31,9 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
-    "lms.middleware.SessionSecurityMiddleware",
-    "lms.middleware.SecurityHeadersMiddleware",
-    "lms.middleware.StaffMFAMiddleware",
+    "lms.security.middleware.SessionSecurityMiddleware",
+    "lms.security.middleware.SecurityHeadersMiddleware",
+    "lms.security.middleware.StaffMFAMiddleware",
 ]
 
 ROOT_URLCONF = "campus.urls"
@@ -92,8 +92,7 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
 
-# Breached-password checks stay off by default so campus LAN logins never need
-# outbound internet access. Set CAMPUS_HIBP=1 if you want online HIBP checks.
+# Enabling HIBP adds an online check when someone sets a password.
 HIBP_CHECK_ENABLED = os.getenv("CAMPUS_HIBP", "0") == "1"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -129,8 +128,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_HSTS_SECONDS = 0 if LOCAL else 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not LOCAL
 SECURE_HSTS_PRELOAD = not LOCAL
-# "same-origin" strips cross-site referrers while still letting browsers send
-# a real Origin header on same-origin form POSTs (instead of "Origin: null").
+# Keep the referrer available for Django’s HTTPS form checks on this site.
 SECURE_REFERRER_POLICY = "same-origin"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 

@@ -69,6 +69,11 @@ urlpatterns = [
         name="correct_account",
     ),
     path(
+        "registry/accounts/<int:pk>/activate/",
+        registry.issue_activation,
+        name="registry_activate",
+    ),
+    path(
         "registry/courses/<int:pk>/correct/",
         corrections.correct,
         {"kind": "course"},

@@ -1,0 +1,62 @@
+{% extends "layouts/site.html" %}
+{% block title %}Activation QR for {{ target.username }}{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <a class="back-link" href="{% url 'registry' %}">← Academic registry</a>
+        <div class="page-header">
+            <h1>{% if needs_activation %}Activate account{% else %}Password reset link{% endif %}: {{ target.username }}</h1>
+            <p>{{ target.get_full_name|default:target.username }} · {{ target.department }} · {{ target.get_role_display }}</p>
+        </div>
+
+        {% if activation_url %}
+            <div class="surface-card activation-card">
+                <span class="status-badge status-badge-success">Valid for 15 minutes · Single use</span>
+                <h2>Scan with a phone or open the link below</h2>
+                <div class="qr-frame" aria-label="One-time activation QR code">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ qr.size }} {{ qr.size }}" shape-rendering="crispEdges" role="img" aria-label="Account activation link">
+                        <path d="{{ qr.path }}"/>
+                    </svg>
+                </div>
+                <p class="activation-url">
+                    <a href="{{ activation_url }}">{{ activation_url }}</a>
+                </p>
+                <p class="text-muted">
+                    {% if is_staff_account %}
+                        Next: the staff member sets a 12+ character password, signs in, and will automatically see their authenticator QR code setup screen.
+                    {% else %}
+                        Next: the student sets a 12+ character password and signs in normally (no authenticator app required for students).
+                    {% endif %}
+                </p>
+                <div class="action-bar">
+                    <a class="btn btn-secondary" href="{% url 'registry' %}">Back to Registry</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="surface-card">
+                <h2>Confirm in-person identity check</h2>
+                <p>
+                    Generate a private, single-use 15-minute link and scannable QR code so
+                    <strong>{{ target.get_full_name|default:target.username }}</strong>
+                    (<code>{{ target.username }}</code>) can set their own password.
+                    This action is recorded in the audit log.
+                </p>
+                {% if error %}
+                    <ul class="errorlist nonfield"><li>{{ error }}</li></ul>
+                {% endif %}
+                <form method="post" class="styled-form">
+                    {% csrf_token %}
+                    <div class="form-group checkbox-row">
+                        <label for="identity_verified">
+                            <input type="checkbox" id="identity_verified" name="identity_verified" required>
+                            I verified this person's university ID in person.
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Generate 15-minute QR &amp; link</button>
+                        <a class="btn btn-secondary" href="{% url 'registry' %}">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

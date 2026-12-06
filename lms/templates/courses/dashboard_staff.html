@@ -1,31 +1,193 @@
 {% extends "layouts/site.html" %}
 {% load static %}
 
-{% block title %}Course dashboard{% endblock %}
+{% block title %}
+    {% if is_it_admin %}IT &amp; Security Operations{% elif is_audit_only %}Security Audit Portal{% elif is_dept_manager %}Department Dashboard{% else %}Course dashboard{% endif %}
+{% endblock %}
 {% block page_styles %}
     <link rel="stylesheet" href="{% static 'lms/css/instructor/dashboard.css' %}">
 {% endblock %}
 
 {% block content %}
     <div class="dashboard-container">
-        <h1>Course dashboard</h1>
-        <p>Welcome, {{ display_name }}!</p>
+        {% if is_it_admin %}
+            <div class="page-header-row">
+                <img class="page-icon" src="{% static 'lms/img/analytics.png' %}" alt="" aria-hidden="true">
+                <h1>IT &amp; Security Operations</h1>
+            </div>
+            <p class="page-lead">Welcome, {{ display_name }}. Manage staff privileges, read-only reviewers, security monitoring, and privacy erasure requests.</p>
 
-        <h2>Your course sections</h2>
-        {% if offerings %}
-            <ul class="course-list">
-                {% for offering in offerings %}
-                    <li class="course-item">
-                        <div class="course-title">{{ offering.course.title }}</div>
-                        <div class="course-meta">{{ offering }}</div>
-                        <div class="course-actions">
-                            <a href="{% url 'course' offering.pk %}">Open section →</a>
-                        </div>
-                    </li>
-                {% endfor %}
-            </ul>
+            <div class="role-banner">
+                <span class="status-badge">Separation of Duties</span>
+                <span>IT Administrators do not create students, open courses, or approve academic grades—those belong to Department Managers.</span>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Total accounts</span>
+                    <span class="metric-value">{{ ops_metrics.total_accounts }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Active sessions</span>
+                    <span class="metric-value">{{ ops_metrics.active_sessions }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Failed logins (24h)</span>
+                    <span class="metric-value">{{ ops_metrics.failed_logins_24h }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Pending erasure requests</span>
+                    <span class="metric-value">{{ ops_metrics.pending_erasure }}</span>
+                </div>
+            </div>
+
+            <h2>Quick actions</h2>
+            <div class="action-card-grid">
+                <a class="action-card" href="{% url 'registry_staff' %}">
+                    <span class="action-card-title">Manage staff access <span>→</span></span>
+                    <span class="action-card-desc">Enable or disable Department Manager, IT Admin, Audit Reader, or lock out an account immediately.</span>
+                </a>
+                <a class="action-card" href="{% url 'registry_read_only' %}">
+                    <span class="action-card-title">Manage read-only access <span>→</span></span>
+                    <span class="action-card-desc">Assign or revoke External Examiner and Summary Viewer roles on any course section.</span>
+                </a>
+                <a class="action-card" href="{% url 'audit' %}">
+                    <span class="action-card-title">Security &amp; Audit Dashboard <span>→</span></span>
+                    <span class="action-card-desc">Inspect 24h failed logins, 403 denials, session drift alerts, active sessions, and backups.</span>
+                </a>
+                <a class="action-card" href="{% url 'privacy_portal' %}">
+                    <span class="action-card-title">Privacy &amp; erasure queue <span>→</span></span>
+                    <span class="action-card-desc">Review and execute pending PDPL account anonymisation requests.</span>
+                </a>
+            </div>
+
+            {% if offerings %}
+                <h2>Assigned course sections</h2>
+                <ul class="course-list">
+                    {% for offering in offerings %}
+                        <li class="course-item">
+                            <div class="course-title">{{ offering.course.title }}</div>
+                            <div class="course-meta">{{ offering }}</div>
+                            <div class="course-actions">
+                                <a href="{% url 'course' offering.pk %}">Open section →</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+        {% elif is_audit_only %}
+            <div class="page-header-row">
+                <img class="page-icon" src="{% static 'lms/img/analytics.png' %}" alt="" aria-hidden="true">
+                <h1>Security Audit Portal</h1>
+            </div>
+            <p class="page-lead">Welcome, {{ display_name }}. You have read-only access to the append-only security audit log and SIEM JSON feed.</p>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Failed logins (24h)</span>
+                    <span class="metric-value">{{ ops_metrics.failed_logins_24h }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Access denials (24h)</span>
+                    <span class="metric-value">{{ ops_metrics.rbac_denials_24h }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Active sessions</span>
+                    <span class="metric-value">{{ ops_metrics.active_sessions }}</span>
+                </div>
+            </div>
+
+            <div class="action-card-grid">
+                <a class="action-card" href="{% url 'audit' %}">
+                    <span class="action-card-title">Open Security &amp; Audit Dashboard <span>→</span></span>
+                    <span class="action-card-desc">Review recent security events, 403 access denials, and verified backup status.</span>
+                </a>
+                <a class="action-card" href="{% url 'audit' %}?format=json">
+                    <span class="action-card-title">Download JSON audit stream <span>→</span></span>
+                    <span class="action-card-desc">Structured JSON export of the latest 200 immutable audit records.</span>
+                </a>
+            </div>
+
+        {% elif is_dept_manager %}
+            <div class="page-header-row">
+                <img class="page-icon" src="{% static 'lms/img/student-management.png' %}" alt="" aria-hidden="true">
+                <h1>Department dashboard</h1>
+            </div>
+            <p class="page-lead">Welcome, {{ display_name }} — {{ user.department }}. Create student and faculty accounts, manage course enrollment, and approve submitted grades.</p>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Department accounts</span>
+                    <span class="metric-value">{{ dept_metrics.accounts }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Courses</span>
+                    <span class="metric-value">{{ dept_metrics.courses }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Active sections</span>
+                    <span class="metric-value">{{ dept_metrics.sections }}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Pending corrections</span>
+                    <span class="metric-value">{{ dept_metrics.pending_corrections }}</span>
+                </div>
+            </div>
+
+            <h2>Quick actions</h2>
+            <div class="action-card-grid">
+                <a class="action-card" href="{% url 'registry_accounts' %}">
+                    <span class="action-card-title">Create student / teacher account <span>→</span></span>
+                    <span class="action-card-desc">Add a new account to {{ user.department }} (activates via recovery link).</span>
+                </a>
+                <a class="action-card" href="{% url 'registry_membership' %}">
+                    <span class="action-card-title">Enroll students &amp; teachers <span>→</span></span>
+                    <span class="action-card-desc">Grant or revoke Student or Teacher access on a course section.</span>
+                </a>
+                <a class="action-card" href="{% url 'registry' %}">
+                    <span class="action-card-title">Open Academic Registry <span>→</span></span>
+                    <span class="action-card-desc">View all department accounts, create courses/sections, or review profile corrections.</span>
+                </a>
+            </div>
+
+            <h2>Department course sections</h2>
+            {% if offerings %}
+                <ul class="course-list">
+                    {% for offering in offerings %}
+                        <li class="course-item">
+                            <div class="course-title">{{ offering.course.title }}</div>
+                            <div class="course-meta">{{ offering }}</div>
+                            <div class="course-actions">
+                                <a href="{% url 'course' offering.pk %}">Open section &amp; approve grades →</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No course sections are open in your department yet. Use <a href="{% url 'registry' %}">Academic Registry</a> to create a course and open a section.</p>
+            {% endif %}
+
         {% else %}
-            <p>You aren't assigned to any course sections right now.</p>
+            <h1>Course dashboard</h1>
+            <p class="page-lead">Welcome, {{ display_name }}!</p>
+
+            <h2>Your course sections</h2>
+            {% if offerings %}
+                <ul class="course-list">
+                    {% for offering in offerings %}
+                        <li class="course-item">
+                            <div class="course-title">{{ offering.course.title }}</div>
+                            <div class="course-meta">{{ offering }}</div>
+                            <div class="course-actions">
+                                <a href="{% url 'course' offering.pk %}">Open section →</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>You aren't assigned to any course sections right now.</p>
+            {% endif %}
         {% endif %}
     </div>
 {% endblock %}

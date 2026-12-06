@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CampusShield Secure LMS — KH6000CMD Oral Defense Deck</title>
+<style>
+  :root {
+    --paper: #F5F3EE;
+    --paper-deep: #EFECE4;
+    --surface: #FFFFFF;
+    --navy: #052344;
+    --navy-soft: #0C3159;
+    --blue: #0057B7;
+    --blue-tint: #E8F1FB;
+    --slate: #516276;
+    --hairline: #DCD6C8;
+    --crimson: #B42318;
+    --crimson-tint: #FDECEB;
+    --emerald: #147A4C;
+    --emerald-tint: #E8F5EE;
+    --amber: #B45309;
+    --amber-tint: #FEF3C7;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--sans);
+    color: var(--foreground, var(--navy));
+  }
+
+  .deck-shell {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Viewport holds the scaled 1280x720 16:9 slide stage */
+  .stage-viewport {
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid var(--border, var(--hairline));
+    box-shadow: 0 10px 28px rgba(5, 35, 68, 0.14);
+    background: var(--paper);
+  }
+
+  .stage-scaler {
+    width: 1280px;
+    height: 720px;
+    transform-origin: top left;
+    position: relative;
+  }
+
+  .slide {
+    width: 1280px;
+    height: 720px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 46px 64px 68px;
+    background: var(--paper);
+    color: var(--navy);
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .slide.active { display: flex; }
+
+  .slide.navy-break {
+    background: var(--navy);
+    color: #F5F3EE;
+  }
+  .slide.linen {
+    background: var(--paper-deep);
+  }
+
+  /* Subtle top editorial accent bar */
+  .slide::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--navy) 0%, var(--blue) 68%, var(--hairline) 100%);
+  }
+  .slide.navy-break::before {
+    background: linear-gradient(90deg, var(--blue) 0%, #60A5FA 65%, rgba(255,255,255,0.2) 100%);
+  }
+
+  /* Slide Header & Footer */
+  .slide-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+  }
+  .slide.navy-break .slide-head {
+    border-bottom-color: rgba(245, 243, 238, 0.2);
+  }
+  .kicker {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin: 0 0 6px;
+  }
+  .slide.navy-break .kicker { color: #7CC0FF; }
+  h1, h2 {
+    font-family: var(--serif);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.015em;
+    line-height: 1.12;
+  }
+  .slide h2 { font-size: 36px; }
+  .slide-tag {
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 5px 11px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    color: var(--slate);
+    white-space: nowrap;
+  }
+  .slide.navy-break .slide-tag {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #DCE8F6;
+  }
+
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  .slide-foot {
+    position: absolute;
+    left: 64px; right: 64px; bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--slate);
+    border-top: 1px solid rgba(220, 214, 200, 0.75);
+    padding-top: 10px;
+  }
+  .slide.navy-break .slide-foot {
+    color: rgba(245, 243, 238, 0.65);
+    border-top-color: rgba(245, 243, 238, 0.16);
+  }
+  .foot-num { font-family: var(--mono); font-weight: 700; }
+
+  /* Layout helpers */
+  .cols-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: stretch;
+  }
+  .cols-code {
+    display: grid;
+    grid-template-columns: 0.9fr 1.25fr;
+    gap: 28px;
+    align-items: stretch;
+  }
+  .cols-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .cols-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  /* Editorial Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 22px 24px;
+    box-shadow: 0 2px 6px rgba(5, 35, 68, 0.04);
+  }
+  .card h3 {
+    margin: 0 0 8px;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .card p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--slate);
+  }
+  .card.accent-blue { border-top: 4px solid var(--blue); }
+  .card.accent-navy { border-top: 4px solid var(--navy); }
+  .card.accent-crimson { border-top: 4px solid var(--crimson); }
+  .card.accent-emerald { border-top: 4px solid var(--emerald); }
+  .card.accent-amber { border-top: 4px solid var(--amber); }
+
+  /* Clean list */
+  .ed-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ed-list li {
+    font-size: 15.5px;
+    line-height: 1.44;
+    color: var(--navy);
+    padding-left: 18px;
+    position: relative;
+  }
+  .ed-list li::before {
+    content: "";
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--blue);
+    position: absolute;
+    left: 0; top: 9px;
+  }
+  .ed-list li strong { color: var(--navy); }
+  .ed-list li span { color: var(--slate); }
+
+  /* Academic Navy Code Block */
+  .code-panel {
+    background: var(--navy);
+    color: #E8F0FA;
+    border-radius: 10px;
+    border: 1px solid #133963;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(5, 35, 68, 0.16);
+  }
+  .code-bar {
+    background: #031932;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #9DC3EA;
+  }
+  .code-panel pre {
+    margin: 0;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12.6px;
+    line-height: 1.44;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: hidden;
+    color: #ECF3FC;
+  }
+  .kw { color: #7CC0FF; font-weight: 600; }
+  .fn { color: #FDE68A; }
+  .str { color: #86EFAC; }
+  .cm { color: #8BA4BF; font-style: italic; }
+  .num { color: #FCA5A5; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+  }
+  .badge.blue { background: var(--blue-tint); color: var(--blue); }
+  .badge.emerald { background: var(--emerald-tint); color: var(--emerald); }
+  .badge.crimson { background: var(--crimson-tint); color: var(--crimson); }
+  .badge.amber { background: var(--amber-tint); color: var(--amber); }
+
+  /* Cover specific */
+  .cover-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: 44px;
+    align-items: center;
+    height: 100%;
+  }
+  .cover-title {
+    font-size: 56px;
+    color: var(--navy);
+    margin: 10px 0 18px;
+  }
+  .cover-sub {
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--slate);
+    margin: 0 0 28px;
+    max-width: 680px;
+  }
+  .cover-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 26px;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 28px;
+    font-size: 14px;
+    color: var(--slate);
+    border-top: 1px solid var(--hairline);
+    padding-top: 16px;
+  }
+  .cover-meta b { display: block; color: var(--navy); font-size: 15px; margin-bottom: 2px; }
+  .emblem-card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    padding: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(5, 35, 68, 0.08);
+  }
+  .emblem-card img {
+    width: 190px;
+    height: 209px;
+    object-fit: contain;
+    margin-bottom: 18px;
+  }
+  .emblem-caption {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--slate);
+  }
+
+  /* Architecture Flow */
+  .arch-flow {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  .arch-layer {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+  }
+  .arch-num {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--blue);
+  }
+  .arch-layer h3 { margin: 0; font-size: 17px; color: var(--navy); }
+  .arch-layer p { margin: 0; font-size: 13.8px; line-height: 1.45; color: var(--slate); }
+  .arch-chip {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--paper-deep);
+    color: var(--navy);
+  }
+
+  /* Rhythm break giant stats */
+  .break-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 28px;
+    height: 100%;
+  }
+  .break-headline {
+    font-family: var(--serif);
+    font-size: 48px;
+    line-height: 1.16;
+    max-width: 960px;
+    margin: 0;
+  }
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+  .stat-tile {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
+  .stat-big {
+    font-family: var(--serif);
+    font-size: 40px;
+    font-weight: 700;
+    color: #7CC0FF;
+    line-height: 1.05;
+  }
+  .stat-lbl {
+    margin-top: 6px;
+    font-size: 14.5px;
+    color: #DCE8F6;
+  }
+
+  /* Grade workflow boxes */
+  .wf-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .wf-box {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .wf-state {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 4px 0 6px;
+  }
+  .wf-desc { font-size: 13.5px; color: var(--slate); line-height: 1.4; margin: 0; }
+
+  /* Ciphertext anatomy */
+  .cipher-bar {
+    display: grid;
+    grid-template-columns: 0.7fr 1.1fr 2fr 1.1fr;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid var(--navy);
+    margin: 18px 0;
+    font-family: var(--mono);
+  }
+  .cipher-seg {
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cipher-seg b { font-size: 17px; }
+  .cipher-seg span { font-family: var(--sans); font-size: 13.5px; opacity: 0.9; }
+  .seg-1 { background: var(--navy); color: #F5F3EE; }
+  .seg-2 { background: var(--blue); color: #FFFFFF; }
+  .seg-3 { background: #1E4E8C; color: #FFFFFF; }
+  .seg-4 { background: var(--emerald); color: #FFFFFF; }
+
+  /* Metrics board (Slide 12) */
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .metric-val {
+    font-family: var(--serif);
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.1;
+  }
+  .metric-val.green { color: var(--emerald); }
+  .metric-val.blue { color: var(--blue); }
+  .metric-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-top: 6px;
+  }
+  .metric-sub {
+    font-size: 12.5px;
+    color: var(--slate);
+    margin-top: 3px;
+  }
+
+  /* Controls bar below stage (hidden in print) */
+  .deck-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--card, var(--surface));
+    border: 1px solid var(--border, var(--hairline));
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    cursor: pointer;
+    border: 1px solid var(--border, var(--hairline));
+    background: var(--secondary, var(--paper));
+    color: var(--foreground, var(--navy));
+    border-radius: 7px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: var(--sans);
+  }
+  .ctrl-btn:hover { border-color: var(--primary, var(--blue)); }
+  .ctrl-btn.primary {
+    background: var(--blue);
+    color: #FFFFFF;
+    border-color: var(--blue);
+  }
+  .ctrl-counter {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted-foreground, var(--slate));
+    min-width: 66px;
+    text-align: center;
+  }
+  .ctrl-title {
+    font-size: 12.5px;
+    color: var(--muted-foreground, var(--slate));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 340px;
+  }
+
+  /* Slide jump strip */
+  .jump-strip {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .jump-btn {
+    cursor: pointer;
+    border: 1px solid var(--border, var(--hairline));
+    background: var(--card, var(--surface));
+    color: var(--muted-foreground, var(--slate));
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .jump-btn.active {
+    background: var(--navy);
+    color: #FFFFFF;
+    border-color: var(--navy);
+  }
+
+  /* Multi-page PDF export */
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+  @media print {
+    body { background: none; }
+    .deck-controls, .jump-strip { display: none !important; }
+    .stage-viewport {
+      border: none;
+      box-shadow: none;
+      overflow: visible;
+      border-radius: 0;
+      height: auto !important;
+    }
+    .stage-scaler {
+      transform: none !important;
+      width: 1280px;
+      height: auto;
+    }
+    .slide {
+      display: flex !important;
+      position: relative;
+      page-break-after: always;
+      break-after: page;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="deck-shell">
+
+  <div class="stage-viewport" id="viewport">
+    <div class="stage-scaler" id="scaler">
+
+      <!-- SLIDE 1: COVER -->
+      <section class="slide active" data-title="Cover — CampusShield Secure LMS">
+        <div class="cover-grid">
+          <div>
+            <p class="kicker">KH6000CMD · Security of Systems · Technical Defense</p>
+            <h1 class="cover-title">CampusShield Secure LMS</h1>
+            <p class="cover-sub">A defense-in-depth, server-rendered Django 5.2 &amp; PostgreSQL 16 learning management system hardened for an offline-capable Egypt campus LAN.</p>
+            <div class="cover-pills">
+              <span class="badge blue">Django 5.2.20 + PG16</span>
+              <span class="badge emerald">35/35 Tests · PostgreSQL 17</span>
+              <span class="badge blue">Argon2id + Staff TOTP</span>
+              <span class="badge emerald">AES-256-GCM + ClamAV</span>
+              <span class="badge crimson">0 Browser-Storage Tokens</span>
+            </div>
+            <div class="cover-meta">
+              <div><b>Architecture</b>5-Layer Defense-in-Depth</div>
+              <div><b>Compliance</b>Egypt PDPL 151/2020 · Law 175/2018 · GDPR/FERPA</div>
+              <div><b>Verification</b>Ubuntu 24.04.5 LTS Live Host</div>
+            </div>
+          </div>
+          <div class="emblem-card">
+            <img src="assets/shield-mark.png" alt="CampusShield Emblem" />
+            <div class="emblem-caption">CampusShield Secure LMS<br/>9 pinned dependencies · 0 H/M Bandit</div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>CampusShield Secure LMS — Oral Defense</span>
+          <span class="foot-num">01 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: DESIGN THESIS -->
+      <section class="slide" data-title="Design Thesis — Small Attack Surface">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">01 · Architectural Decision</p>
+            <h2>Small Attack Surface by Choice</h2>
+          </div>
+          <span class="slide-tag">commit 35af400 · Server-Rendered Monolith</span>
+        </div>
+        <div class="slide-body">
+          <div class="cols-2">
+            <div class="card accent-navy">
+              <h3>Why Server-Rendered Django Over a JWT SPA</h3>
+              <ul class="ed-list">
+                <li><strong>Zero client-side secret storage:</strong> <span>Browser JS never touches session IDs or bearer tokens — cutting off XSS token exfiltration at the root.</span></li>
+                <li><strong>Instant server-side revocation:</strong> <span>Deleting rows from <code>django_session</code> kills stolen or suspended sessions immediately with zero stateless expiry lag.</span></li>
+                <li><strong>Offline-first campus LAN:</strong> <span>Sign-in, TOTP verification, ClamAV scanning, and PostgreSQL run locally without depending on cloud IdPs or outbound internet.</span></li>
+                <li><strong>Minimal dependency tree:</strong> <span>Only 9 pinned packages in <code>requirements.txt</code> — smaller CVE footprint and simpler patching.</span></li>
+              </ul>
+            </div>
+            <div class="card accent-crimson">
+              <h3>What We Intentionally Cut Out</h3>
+              <ul class="ed-list">
+                <li><strong>No public self-registration:</strong> <span><code>/register/</code> returns <code>HTTP 404</code>; department managers create accounts and can issue 15-minute links after an in-person ID check.</span></li>
+                <li><strong>No unnecessary JSON API / JWT surface:</strong> <span>Eliminates algorithm-confusion (<code>alg: none</code> / <code>HS256</code>), CORS misconfiguration, and token-sync complexity.</span></li>
+                <li><strong>No unnecessary PII fields:</strong> <span>Schema stores zero national IDs, phone numbers, payments, or biometrics — data you never collect cannot leak.</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Design Thesis · Small Attack Surface</span>
+          <span class="foot-num">02 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: FIVE-LAYER ARCHITECTURE -->
+      <section class="slide linen" data-title="Five-Layer Defense-in-Depth Architecture">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">02 · System Topology</p>
+            <h2>Five-Layer Defense-in-Depth Request Path</h2>
+          </div>
+          <span class="slide-tag">Ubuntu 24.04.5 LTS · Approved Campus LAN</span>
+        </div>
+        <div class="slide-body">
+          <div class="arch-flow">
+            <div class="arch-layer">
+              <span class="arch-num">LAYER 1 · EDGE</span>
+              <h3>UFW + Apache TLS</h3>
+              <p>UFW allows only <code>443/tcp</code> (LAN) and <code>22/tcp</code> (mgmt). Apache terminates TLS 1.2/1.3, strips <code>Server</code> banner, enforces <code>12 MB</code> body cap.</p>
+              <span class="arch-chip">deploy/apache.conf</span>
+            </div>
+            <div class="arch-layer">
+              <span class="arch-num">LAYER 2 · WAF</span>
+              <h3>ModSecurity CRS</h3>
+              <p>Inspects payloads in enforcing mode (<code>403</code> on SQLi/XSS). Logs only <code>%t %&gt;s %D</code> &amp; parts <code>AZ</code> so tokens never hit disk.</p>
+              <span class="arch-chip">OWASP CRS Active</span>
+            </div>
+            <div class="arch-layer">
+              <span class="arch-num">LAYER 3 · WSGI</span>
+              <h3>Hardened Gunicorn</h3>
+              <p>Bound strictly to loopback <code>127.0.0.1:8100</code> under unprivileged <code>campusshield</code> user with <code>ProtectSystem=strict</code> &amp; <code>NoNewPrivileges</code>.</p>
+              <span class="arch-chip">campusshield.service</span>
+            </div>
+            <div class="arch-layer">
+              <span class="arch-num">LAYER 4 · APP</span>
+              <h3>3 Django Middlewares</h3>
+              <p>Session 8h cap &amp; device-drift kill, strict CSP/HSTS/<code>nosniff</code>/<code>403</code> audit logger, and mandatory staff TOTP gate.</p>
+              <span class="arch-chip">lms/security/middleware.py</span>
+            </div>
+            <div class="arch-layer">
+              <span class="arch-num">LAYER 5 · DATA</span>
+              <h3>PG16 + 0700 Store</h3>
+              <p>Unix-socket PostgreSQL (<code>TCP 5432</code> closed), append-only <code>lms_audit</code>, AES-256-GCM feedback, ClamAV stdin scan &amp; UUIDv4 files.</p>
+              <span class="arch-chip">runtime-grants.sql</span>
+            </div>
+          </div>
+          <div class="card" style="margin-top: 18px; padding: 14px 20px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:15px; color:var(--navy);"><strong>Backup Isolation:</strong> Encrypted <code>restic</code> snapshots are pulled host-side to an APFS-encrypted Samsung T7 (<code>guest share disabled</code>) so guest ransomware cannot wipe backups.</span>
+            <span class="badge emerald">2.15 s Restore Drill</span>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Five-Layer Defense-in-Depth Architecture</span>
+          <span class="foot-num">03 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: RHYTHM BREAK 1 -->
+      <section class="slide navy-break" data-title="Rhythm Break — Server-Side Session Authority">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">Rhythm Break · 01 of 02</p>
+            <h2 style="color:#F5F3EE;">Server-Side Session Authority</h2>
+          </div>
+          <span class="slide-tag">Zero Browser-Storage Secrets</span>
+        </div>
+        <div class="slide-body">
+          <div class="break-wrap">
+            <p class="break-headline">Every active session lives in PostgreSQL, locked to a hardened <code>__Host-</code> cookie, and dies the instant an account is suspended, recovered, or copied to another device.</p>
+            <div class="stat-row">
+              <div class="stat-tile">
+                <div class="stat-big">0</div>
+                <div class="stat-lbl">JWTs or tokens in <code>localStorage</code> / <code>sessionStorage</code></div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-big">15 min</div>
+                <div class="stat-lbl">Sliding inactivity expiry + browser-close wipe</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-big">8 hr</div>
+                <div class="stat-lbl">Hard absolute cap — browsing cannot extend forever</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-big">Strict</div>
+                <div class="stat-lbl"><code>__Host-</code> · <code>HttpOnly</code> · <code>Secure</code> · <code>SameSite=Strict</code></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Server-Side Session Authority</span>
+          <span class="foot-num">04 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: AUTH, ARGON2ID & STAFF MFA -->
+      <section class="slide" data-title="Auth, Argon2id & Staff MFA (Code)">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">03 · Authentication &amp; MFA</p>
+            <h2>Argon2id, Brute-Force Lockout &amp; Mandatory Staff TOTP</h2>
+          </div>
+          <span class="slide-tag">campus/settings.py · lms/security/permissions.py</span>
+        </div>
+        <div class="slide-body">
+          <div class="cols-code">
+            <div class="card accent-blue">
+              <h3>Layered Credential Defense</h3>
+              <ul class="ed-list">
+                <li><strong>Memory-hard hashing:</strong> <span><code>TunedArgon2PasswordHasher</code> uses <code>time_cost=3</code>, <code>64 MiB</code> RAM, and <code>4</code> threads to defeat GPU cracking farms.</span></li>
+                <li><strong>12-char policy + opt-in HIBP:</strong> <span>Rejects short/common/numeric passwords; HIBP k-anonymity sends only a 5-char SHA-1 prefix (off by default for offline LAN).</span></li>
+                <li><strong>Lockout &amp; recovery throttling:</strong> <span><code>django-axes</code> locks accounts for 15 min after 5 failures; <code>/recovery/</code> uses exponential backoff (<code>429</code>).</span></li>
+                <li><strong>Zero-exception Staff MFA:</strong> <span><code>StaffMFAMiddleware</code> blocks disabling 2FA and forces QR enrollment on first login for every non-student role.</span></li>
+              </ul>
+            </div>
+            <div class="code-panel">
+              <div class="code-bar"><span>campus/settings.py &amp; lms/security/permissions.py</span><span>Python 3.12 · Django 5.2</span></div>
+<pre><span class="cm"># campus/settings.py — Lockout + Tuned Argon2id (t=3, 64 MiB, p=4)</span>
+AXES_FAILURE_LIMIT = <span class="num">5</span>
+AXES_COOLOFF_TIME = <span class="num">0.25</span>   <span class="cm"># 15-minute lockout</span>
+PASSWORD_HASHERS = [
+    <span class="str">"lms.security.TunedArgon2PasswordHasher"</span>,
+    <span class="str">"django.contrib.auth.hashers.Argon2PasswordHasher"</span>,
+    <span class="str">"django.contrib.auth.hashers.PBKDF2PasswordHasher"</span>,
+]
+
+<span class="cm"># lms/security/permissions.py — Mandatory TOTP for every elevated role</span>
+<span class="kw">def</span> <span class="fn">privileged</span>(user):
+    has_staff_flag = user.administrator <span class="kw">or</span> user.manager <span class="kw">or</span> user.audit_reader
+    has_staff_role = user.role <span class="kw">in</span> {
+        Account.ROLE_FACULTY, Account.ROLE_APPROVER, Account.ROLE_ADMIN,
+    }
+    has_non_student_membership = (
+        user.membership_set.filter(status=Membership.ACTIVE)
+        .exclude(role=Membership.STUDENT).exists()
+    )
+    <span class="kw">return</span> has_staff_flag <span class="kw">or</span> has_staff_role <span class="kw">or</span> has_non_student_membership
+
+<span class="kw">def</span> <span class="fn">requires_mfa</span>(user):
+    <span class="kw">return</span> privileged(user)</pre>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Auth, Argon2id &amp; Staff MFA</span>
+          <span class="foot-num">05 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: SESSION LIMITS & DEVICE DRIFT -->
+      <section class="slide" data-title="Session Limits & Device-Drift Detection (Code)">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">04 · Anti-Cookie Hijacking</p>
+            <h2>Hard Session Cap &amp; Device-Drift Kill Switch</h2>
+          </div>
+          <span class="slide-tag">lms/security/middleware.py · lines 31–72</span>
+        </div>
+        <div class="slide-body">
+          <div class="cols-code">
+            <div class="card accent-navy">
+              <h3>Stopping Copied Session Cookies</h3>
+              <ul class="ed-list">
+                <li><strong>Cookie prefix hardening:</strong> <span>Production issues <code>__Host-sessionid</code> and <code>__Host-csrftoken</code> (<code>HttpOnly; Secure; SameSite=Strict; Path=/</code>).</span></li>
+                <li><strong>8-hour absolute ceiling:</strong> <span>Even active browsing cannot keep a session alive forever; <code>_session_started_at</code> forces fresh login + TOTP.</span></li>
+                <li><strong>Context binding:</strong> <span><code>device_fingerprint()</code> hashes <code>browser_family | /24_subnet</code> — stable across campus Wi-Fi, fatal to a cookie copied to another browser or network.</span></li>
+                <li><strong>Audited &amp; clear UX:</strong> <span>Logs <code>session.device_drift</code>, flushes session, and shows a clear warning banner on <code>/account/login/</code>.</span></li>
+              </ul>
+            </div>
+            <div class="code-panel">
+              <div class="code-bar"><span>lms/security/middleware.py · SessionSecurityMiddleware</span><span>Active on Every Request</span></div>
+<pre><span class="kw">def</span> <span class="fn">_check_session_limits</span>(self, request):
+    now = int(time.time())
+    max_age = getattr(settings, <span class="str">"SESSION_ABSOLUTE_TIMEOUT"</span>, <span class="num">8 * 60 * 60</span>)
+
+    started_at = request.session.get(<span class="str">"_session_started_at"</span>)
+    <span class="kw">if</span> started_at <span class="kw">is None</span>:
+        request.session[<span class="str">"_session_started_at"</span>] = now
+    <span class="kw">elif</span> now - int(started_at) &gt; max_age:
+        record(request.user, <span class="str">"session.absolute_timeout"</span>, outcome=<span class="str">"DENIED"</span>)
+        logout(request)
+        messages.warning(request, <span class="str">"Your 8-hour session ended. Sign in again."</span>)
+        <span class="kw">return</span> redirect(<span class="str">"two_factor:login"</span>)
+
+    <span class="cm"># Catch a stolen cookie replayed from another browser or /24 subnet</span>
+    expected_fp = request.session.get(<span class="str">"_device_fp"</span>)
+    current_fp = device_fingerprint(request)
+    <span class="kw">if</span> expected_fp <span class="kw">is None</span>:
+        request.session[<span class="str">"_device_fp"</span>] = current_fp
+    <span class="kw">elif</span> expected_fp != current_fp:
+        record(request.user, <span class="str">"session.device_drift"</span>, outcome=<span class="str">"DENIED"</span>)
+        logout(request)
+        messages.warning(request, <span class="str">"Session ended: browser or network changed."</span>)
+        <span class="kw">return</span> redirect(<span class="str">"two_factor:login"</span>)</pre>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Session Limits &amp; Device-Drift Detection</span>
+          <span class="foot-num">06 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: 8-ROLE SEPARATION & 4-STAGE GRADE LOCK -->
+      <section class="slide linen" data-title="Eight-Role Separation & Four-Stage Grade Lock">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">05 · Authorization &amp; Separation of Duties</p>
+            <h2>Eight-Role Boundaries &amp; Four-Stage Grade Lock</h2>
+          </div>
+          <span class="slide-tag">lms/security/permissions.py · lms/views/assessments.py</span>
+        </div>
+        <div class="slide-body">
+          <div class="wf-row">
+            <div class="wf-box" style="border-top:4px solid var(--blue);">
+              <span class="badge blue">Stage 1</span>
+              <div class="wf-state">DRAFT</div>
+              <p class="wf-desc">Assigned Teacher enters mark &amp; feedback. Invisible to the student (even under mixed roles).</p>
+            </div>
+            <div class="wf-box" style="border-top:4px solid var(--amber);">
+              <span class="badge amber">Stage 2</span>
+              <div class="wf-state">SUBMITTED</div>
+              <p class="wf-desc">Teacher submits for sign-off. Further teacher edits return <code>HTTP 409 Conflict</code>.</p>
+            </div>
+            <div class="wf-box" style="border-top:4px solid var(--navy);">
+              <span class="badge blue">Stage 3</span>
+              <div class="wf-state">APPROVED_LOCKED</div>
+              <p class="wf-desc">Department Manager / Approver reviews and locks (or returns to <code>DRAFT</code>).</p>
+            </div>
+            <div class="wf-box" style="border-top:4px solid var(--emerald);">
+              <span class="badge emerald">Stage 4</span>
+              <div class="wf-state">PUBLISHED</div>
+              <p class="wf-desc">Approver publishes. Student can now read finalized mark &amp; feedback.</p>
+            </div>
+          </div>
+
+          <div class="cols-2">
+            <div class="card">
+              <h3>Hard Role Separation (Server-Side Only)</h3>
+              <ul class="ed-list">
+                <li><strong>IT Admin blocked from grades:</strong> <span><code>can_approve_grades()</code> checks department management scope, never <code>administrator</code>.</span></li>
+                <li><strong>No self-marking or self-grants:</strong> <span>Registry excludes the acting user from targets; <code>mark()</code> and <code>approve_grade()</code> reject <code>student_id == user.pk</code>.</span></li>
+                <li><strong>Optimistic concurrency:</strong> <span><code>SELECT ... FOR UPDATE</code> + integer <code>grade.version</code> and <code>submission.document_id</code> stop stale overwrites.</span></li>
+              </ul>
+            </div>
+            <div class="code-panel">
+              <div class="code-bar"><span>lms/security/permissions.py &amp; lms/models.py</span><span>Single Source of Truth</span></div>
+<pre><span class="cm"># lms/security/permissions.py — IT Admins kept out of academic grades</span>
+<span class="kw">def</span> <span class="fn">can_approve_grades</span>(user, offering):
+    <span class="kw">return</span> manages(user, offering)
+
+<span class="kw">def</span> <span class="fn">manages</span>(user, offering):
+    <span class="kw">return</span> (
+        user.department_manager
+        <span class="kw">and</span> user.department_id == offering.course.department_id
+    )
+
+<span class="cm"># lms/models.py — Grade.save() prevents bypassing workflow</span>
+<span class="kw">def</span> <span class="fn">save</span>(self, *args, **kwargs):
+    self.published = self.status == self.PUBLISHED
+    <span class="kw">super</span>().save(*args, **kwargs)</pre>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Role Separation &amp; Four-Stage Grade Lock</span>
+          <span class="foot-num">07 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: UPLOAD PIPELINE -->
+      <section class="slide" data-title="Fail-Closed Coursework Upload Pipeline (Code)">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">06 · Secure File Ingestion</p>
+            <h2>Fail-Closed Upload Validation, ClamAV &amp; SHA-256</h2>
+          </div>
+          <span class="slide-tag">lms/security/uploads.py · 10 MB cap / 100 MB quota</span>
+        </div>
+        <div class="slide-body">
+          <div class="cols-code">
+            <div class="card accent-crimson">
+              <h3>Six Checks Before a Byte Hits Disk</h3>
+              <ul class="ed-list">
+                <li><strong>Row-locked quota:</strong> <span><code>Account.select_for_update()</code> stops parallel uploads from beating the 100 MB owner cap.</span></li>
+                <li><strong>Magic bytes &amp; structure:</strong> <span>Verifies <code>%PDF-...%%EOF</code>, <code>PK\x03\x04</code>, DOCX <code>[Content_Types].xml</code>, blocks <code>../</code> traversal and &gt;50 MB zip bombs.</span></li>
+                <li><strong>Fail-closed ClamAV:</strong> <span>Streams exact bytes over <code>stdin</code> (no shell). If ClamAV flags malware or is offline, upload fails closed.</span></li>
+                <li><strong>UUIDv4 + SHA-256 re-check:</strong> <span>Saved in <code>0700</code> private storage outside webroot; every download re-hashes bytes before streaming as attachment.</span></li>
+              </ul>
+            </div>
+            <div class="code-panel">
+              <div class="code-bar"><span>lms/security/uploads.py · _inspect_zip_safety &amp; store_upload</span><span>Fail-Closed Pipeline</span></div>
+<pre><span class="kw">for</span> info <span class="kw">in</span> archive.infolist():
+    member = info.filename
+    <span class="kw">if</span> member.startswith(<span class="str">"/"</span>) <span class="kw">or</span> <span class="str">".."</span> <span class="kw">in</span> member.split(<span class="str">"/"</span>) <span class="kw">or</span> <span class="str">"\\"</span> <span class="kw">in</span> member:
+        <span class="kw">raise</span> ValidationError(<span class="str">"Archive contains an unsafe file path."</span>)
+    total_uncompressed += info.file_size
+    <span class="kw">if</span> total_uncompressed &gt; MAX_ARCHIVE_UNCOMPRESSED:
+        <span class="kw">raise</span> ValidationError(<span class="str">"Archive expands beyond the safe size limit."</span>)
+
+<span class="cm"># Stream the exact bytes directly into clamdscan over stdin (no shell)</span>
+result = subprocess.run(
+    [settings.CLAMDSCAN, <span class="str">"--no-summary"</span>, <span class="str">"-"</span>],
+    input=data, capture_output=<span class="kw">True</span>, timeout=<span class="num">30</span>, check=<span class="kw">False</span>,
+)
+<span class="kw">if</span> result.returncode:
+    <span class="kw">raise</span> ValidationError(<span class="str">"The scanner could not approve this upload."</span>)
+
+location = uuid4()
+root.mkdir(mode=<span class="num">0o700</span>, parents=<span class="kw">True</span>, exist_ok=<span class="kw">True</span>)
+<span class="kw">with</span> (root / location.hex).open(<span class="str">"xb"</span>) <span class="kw">as</span> target:
+    target.write(data)</pre>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Fail-Closed Coursework Upload Pipeline</span>
+          <span class="foot-num">08 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: RHYTHM BREAK 2 -->
+      <section class="slide linen" data-title="Rhythm Break — Cryptographic Privacy Boundary">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">Rhythm Break · 02 of 02</p>
+            <h2>Cryptographic Privacy &amp; Data Minimisation</h2>
+          </div>
+          <span class="slide-tag">Defense Against Live SQL Dumps</span>
+        </div>
+        <div class="slide-body">
+          <p style="font-size:21px; line-height:1.45; color:var(--navy); max-width:1020px; margin:0 0 12px;">
+            Full-disk encryption only protects a powered-off drive. CampusShield pairs <strong>schema-level data minimisation</strong> (collecting zero national IDs, phone numbers, or biometrics) with <strong>column-level AES-256-GCM</strong> so raw database rows never expose plaintext grade feedback.
+          </p>
+
+          <div class="cipher-bar">
+            <div class="cipher-seg seg-1">
+              <b>gcm1:</b>
+              <span>Version prefix (allows clean key/format upgrades)</span>
+            </div>
+            <div class="cipher-seg seg-2">
+              <b>12-Byte Nonce</b>
+              <span>Fresh 96-bit <code>os.urandom(12)</code> on every save</span>
+            </div>
+            <div class="cipher-seg seg-3">
+              <b>AES-256-GCM Ciphertext</b>
+              <span>Confidential payload encrypted with <code>LMS_PII_KEY</code></span>
+            </div>
+            <div class="cipher-seg seg-4">
+              <b>16-Byte GCM Tag</b>
+              <span>Authenticated integrity — catches bit-flipping in DB</span>
+            </div>
+          </div>
+
+          <div class="cols-3" style="margin-top: 12px;">
+            <div class="card accent-emerald">
+              <h3>Raw SQL Proof</h3>
+              <p>Automated tests query <code>lms_grade.feedback</code> via raw SQL cursor and verify <code>gcm1:</code> ciphertext with zero plaintext substring leakage.</p>
+            </div>
+            <div class="card accent-blue">
+              <h3>Fail-Loud Production Keys</h3>
+              <p>When <code>LOCAL=False</code>, a malformed or non-32-byte <code>LMS_PII_KEY</code> raises <code>ImproperlyConfigured</code> instead of silently falling back.</p>
+            </div>
+            <div class="card accent-navy">
+              <h3>Minimal PII Footprint</h3>
+              <p>Only university code, name, institutional email, department, enrolments, and coursework exist — eliminating high-liability identifiers.</p>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Cryptographic Privacy Boundary</span>
+          <span class="foot-num">09 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: AES-256-GCM CODE -->
+      <section class="slide" data-title="AES-256-GCM Field Encryption (Code)">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">07 · Encryption at Rest</p>
+            <h2>Transparent AES-256-GCM Column Encryption</h2>
+          </div>
+          <span class="slide-tag">lms/security/encryption.py</span>
+        </div>
+        <div class="slide-body">
+          <div class="cols-code">
+            <div class="card accent-emerald">
+              <h3>How EncryptedTextField Works</h3>
+              <ul class="ed-list">
+                <li><strong>Fresh nonce every write:</strong> <span>Even identical feedback strings produce completely different ciphertexts in PostgreSQL.</span></li>
+                <li><strong>Idempotent save guard:</strong> <span>Checks <code>startswith("gcm1:")</code> so saving a model twice never double-encrypts the value.</span></li>
+                <li><strong>Authenticated decryption:</strong> <span><code>AESGCM.decrypt()</code> rejects tampered ciphertext immediately instead of returning corrupted text.</span></li>
+                <li><strong>Zero migration churn:</strong> <span>Custom <code>deconstruct()</code> keeps migrations cleanly anchored at <code>lms.security.EncryptedTextField</code>.</span></li>
+              </ul>
+            </div>
+            <div class="code-panel">
+              <div class="code-bar"><span>lms/security/encryption.py · lines 47–95</span><span>cryptography AESGCM</span></div>
+<pre><span class="kw">def</span> <span class="fn">encrypt_value</span>(plaintext):
+    <span class="kw">if</span> plaintext <span class="kw">is None or</span> plaintext == <span class="str">""</span>:
+        <span class="kw">return</span> <span class="str">""</span>
+    text = str(plaintext)
+    <span class="kw">if</span> text.startswith(<span class="str">"gcm1:"</span>):
+        <span class="kw">return</span> text
+    cipher = AESGCM(_pii_encryption_key())
+    nonce = os.urandom(<span class="num">12</span>)  <span class="cm"># 96-bit fresh random nonce</span>
+    ciphertext = cipher.encrypt(nonce, text.encode(<span class="str">"utf-8"</span>), <span class="kw">None</span>)
+    encoded = base64.urlsafe_b64encode(nonce + ciphertext).decode(<span class="str">"ascii"</span>)
+    <span class="kw">return</span> <span class="str">f"gcm1:{encoded}"</span>
+
+<span class="kw">def</span> <span class="fn">decrypt_value</span>(stored):
+    <span class="kw">if not</span> isinstance(stored, str) <span class="kw">or not</span> stored.startswith(<span class="str">"gcm1:"</span>):
+        <span class="kw">return</span> str(stored <span class="kw">or</span> <span class="str">""</span>)
+    raw = base64.urlsafe_b64decode(stored[<span class="num">5</span>:].encode(<span class="str">"ascii"</span>))
+    <span class="kw">return</span> AESGCM(_pii_encryption_key()).decrypt(raw[:<span class="num">12</span>], raw[<span class="num">12</span>:], <span class="kw">None</span>).decode(<span class="str">"utf-8"</span>)
+
+<span class="kw">class</span> <span class="fn">EncryptedTextField</span>(models.TextField):
+    <span class="kw">def</span> <span class="fn">get_prep_value</span>(self, value):
+        <span class="kw">return</span> encrypt_value(<span class="kw">super</span>().get_prep_value(value)) <span class="kw">if</span> value <span class="kw">else</span> value</pre>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>AES-256-GCM Field Encryption</span>
+          <span class="foot-num">10 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: APPEND-ONLY AUDIT & LEGAL GOVERNANCE -->
+      <section class="slide" data-title="Append-Only Audit Trail & Legal Governance">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">08 · Forensics &amp; Compliance</p>
+            <h2>PostgreSQL-Enforced Audit Log &amp; Privacy Rights</h2>
+          </div>
+          <span class="slide-tag">deploy/runtime-grants.sql · /privacy/</span>
+        </div>
+        <div class="slide-body">
+          <div class="cols-code">
+            <div class="card accent-navy">
+              <h3>Statutory &amp; Forensic Alignment</h3>
+              <ul class="ed-list">
+                <li><strong>Database-enforced immutability:</strong> <span>Even if the web process is compromised, PostgreSQL blocks <code>UPDATE</code>, <code>DELETE</code>, and <code>TRUNCATE</code> on <code>lms_audit</code>.</span></li>
+                <li><strong>Structured JSON telemetry:</strong> <span>Every login, denial (<code>403</code>), CSRF block, upload failure, and grade change writes structured JSON surfaced on <code>/audit/</code>.</span></li>
+                <li><strong>Self-service data rights:</strong> <span><code>/privacy/</code> provides JSON/PDF data export and admin-approved anonymisation (scrubbing PII + killing sessions).</span></li>
+                <li><strong>Legal baseline:</strong> <span>Aligned to Egypt PDPL Law 151/2020 (Decree 816/2025) &amp; Cybercrime Law 175/2018, plus GDPR Arts. 15–17/32 &amp; FERPA.</span></li>
+              </ul>
+            </div>
+            <div class="code-panel">
+              <div class="code-bar"><span>deploy/runtime-grants.sql &amp; Live PG16 Proof</span><span>Least-Privilege SQL</span></div>
+<pre><span class="cm">-- Separated schema owner vs non-owner runtime role `campusshield`</span>
+<span class="kw">BEGIN</span>;
+<span class="kw">REVOKE CREATE ON SCHEMA</span> public <span class="kw">FROM</span> PUBLIC;
+<span class="kw">GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES TO</span> campusshield;
+
+<span class="cm">-- Keep the audit trail append-only at the database engine level</span>
+<span class="kw">REVOKE UPDATE, DELETE, TRUNCATE ON</span> lms_audit <span class="kw">FROM</span> campusshield;
+<span class="kw">REVOKE INSERT, UPDATE, DELETE ON</span> lms_coursemodule <span class="kw">FROM</span> campusshield;
+<span class="kw">REVOKE INSERT, UPDATE, DELETE ON</span> django_migrations <span class="kw">FROM</span> campusshield;
+<span class="kw">COMMIT</span>;
+
+<span class="cm">-- Verified live on Ubuntu PostgreSQL 16 (information_schema):</span>
+<span class="str">lms_account | DELETE, INSERT, SELECT, UPDATE</span>
+<span class="str">lms_audit   | INSERT, SELECT</span>                 <span class="cm">&lt;-- append-only proven</span>
+<span class="str">lms_grade   | DELETE, INSERT, SELECT, UPDATE</span></pre>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Append-Only Audit Trail &amp; Legal Governance</span>
+          <span class="foot-num">11 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: LIVE VERIFICATION & RESTORE DRILLS -->
+      <section class="slide linen" data-title="Live Ubuntu Verification & Restore Drills">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">09 · Empirical Evidence</p>
+            <h2>Live Ubuntu 24.04.5 LTS Verification &amp; Restore Proof</h2>
+          </div>
+          <span class="slide-tag">docs/evidence/ubuntu-live-verification.txt</span>
+        </div>
+        <div class="slide-body">
+          <div class="cols-4" style="margin-bottom: 18px;">
+            <div class="metric-card">
+              <div class="metric-val green">50 / 50</div>
+              <div class="metric-name">Earlier Ubuntu PG16 Suite</div>
+              <div class="metric-sub">Archived run · 6.17 s</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val green">0 Issues</div>
+              <div class="metric-name">check --deploy &amp; Bandit</div>
+              <div class="metric-sub">0 warnings · 0 High/Med SAST</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val blue">9 / 9</div>
+              <div class="metric-name">Live Exploit Suite</div>
+              <div class="metric-sub">63.83 ms median · 304.4 req/s</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val green">2.15 s</div>
+              <div class="metric-name">Restic Restore Drill</div>
+              <div class="metric-sub">Target RTO: 30 min · RPO: 24 h</div>
+            </div>
+          </div>
+
+          <div class="cols-2">
+            <div class="card accent-emerald">
+              <h3>Live Network, WAF &amp; Antivirus Proof</h3>
+              <ul class="ed-list">
+                <li><strong>ModSecurity OWASP CRS:</strong> <span>Live SQLi and XSS probes blocked with <code>HTTP 403</code> while normal teaching traffic returns <code>200</code>.</span></li>
+                <li><strong>Live ClamAV 1.5.4:</strong> <span>EICAR test stream rejected with <code>Eicar-Test-Signature FOUND</code>; tampered files return <code>404</code> + audit event.</span></li>
+                <li><strong>Socket Exposure:</strong> <span>Only <code>22/tcp</code> (mgmt) and <code>443/tcp</code> (LAN) listen externally; Gunicorn (<code>8100</code>) is loopback-only and PostgreSQL TCP <code>5432</code> is closed.</span></li>
+              </ul>
+            </div>
+            <div class="card accent-blue">
+              <h3>Active Exploit Suite Highlights (<code>dast-exploit-report.json</code>)</h3>
+              <ul class="ed-list">
+                <li><strong>EXPLOIT-01 / 02:</strong> <span><code>/register/</code> returns <code>404</code>; CSRF-less POST to <code>/privacy/</code> blocked with <code>403</code> + audit log.</span></li>
+                <li><strong>EXPLOIT-03 / 04:</strong> <span>Student blocked from <code>/audit/</code> &amp; <code>/registry/</code> (<code>403</code>); copied session cookie with changed UA invalidated (<code>302 → login</code>).</span></li>
+                <li><strong>EXPLOIT-05 / 06:</strong> <span>SQLi/XSS probes unreflected; repeated invalid <code>/recovery/</code> probes throttled with <code>HTTP 429</code> + <code>Retry-After</code>.</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Live Ubuntu Verification &amp; Restore Drills</span>
+          <span class="foot-num">12 / 13</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 13: HONEST TRADE-OFFS & PHASE 2 ROADMAP -->
+      <section class="slide" data-title="Honest Trade-Offs & Phase 2 Roadmap">
+        <div class="slide-head">
+          <div>
+            <p class="kicker">10 · Residual Risk &amp; Engineering Candour</p>
+            <h2>Honest Trade-Offs &amp; Phase 2 Hardening Roadmap</h2>
+          </div>
+          <span class="slide-tag">Fictional Adult Cohort Until High Risks Close</span>
+        </div>
+        <div class="slide-body">
+          <div class="cols-3" style="margin-bottom: 20px;">
+            <div class="card accent-amber">
+              <span class="badge amber" style="margin-bottom:8px;">Open High Risk · R002 (10)</span>
+              <h3>FIDO2 / WebAuthn Passkeys</h3>
+              <p>TOTP stops offline password dumps but remains vulnerable to real-time adversary-in-the-middle phishing proxies. Upgrading Admins &amp; Managers to origin-bound WebAuthn hardware keys closes this gap.</p>
+            </div>
+            <div class="card accent-crimson">
+              <span class="badge crimson" style="margin-bottom:8px;">Open High Risk · R010 (10)</span>
+              <h3>Off-Site Immutable 3-2-1 WORM</h3>
+              <p>Host-pulled encrypted T7 backups isolate against guest ransomware, but host and T7 share one physical site. <code>deploy/backup.sh</code> is pre-wired for an off-site Egypt WORM <code>RESTIC_OFFSITE_REPOSITORY</code>.</p>
+            </div>
+            <div class="card accent-blue">
+              <span class="badge blue" style="margin-bottom:8px;">Phase 2 Expansion · M08-03</span>
+              <h3>Hybrid mTLS Edge Gateway</h3>
+              <p><code>deploy/gateway-mtls.conf</code> enforces TLS 1.3 + client certificate CN verification (<code>Require expr</code>) to safely bridge a future non-critical public catalogue tier without exposing campus PII.</p>
+            </div>
+          </div>
+
+          <div class="card" style="background:var(--navy); color:#F5F3EE; border-color:var(--navy); padding:18px 24px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <strong style="font-family:var(--serif); font-size:20px; color:#FFFFFF;">Governance Gate Before Real Student Onboarding</strong>
+              <p style="margin:4px 0 0; font-size:14.5px; color:#C8DAEE;">Because R002 (10) and R010 (10) sit above our moderate ceiling of 9, CampusShield explicitly retains fictional adult data until both controls close and DPO/Legal sign-off is granted.</p>
+            </div>
+            <span class="badge emerald" style="font-size:13px; padding:7px 14px; white-space:nowrap;">Ready for Live Demo &amp; Q&amp;A</span>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>Honest Trade-Offs &amp; Phase 2 Roadmap</span>
+          <span class="foot-num">13 / 13</span>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Interactive Navigation Bar -->
+  <div class="deck-controls">
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="prevBtn" type="button">← Prev</button>
+      <span class="ctrl-counter" id="counter">1 / 13</span>
+      <button class="ctrl-btn primary" id="nextBtn" type="button">Next →</button>
+    </div>
+    <span class="ctrl-title" id="slideTitle">Cover — CampusShield Secure LMS</span>
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="printBtn" type="button">Print / Save PDF</button>
+    </div>
+  </div>
+
+  <!-- 13 Clickable Slide Jump Buttons -->
+  <div class="jump-strip" id="jumpStrip"></div>
+
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const viewport = document.getElementById('viewport');
+  const scaler = document.getElementById('scaler');
+  const counter = document.getElementById('counter');
+  const slideTitle = document.getElementById('slideTitle');
+  const jumpStrip = document.getElementById('jumpStrip');
+  let current = 0;
+
+  // Build numbered jump buttons
+  slides.forEach((s, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'jump-btn' + (idx === 0 ? ' active' : '');
+    b.textContent = String(idx + 1).padStart(2, '0');
+    b.title = s.dataset.title || `Slide ${idx + 1}`;
+    b.addEventListener('click', () => goTo(idx));
+    jumpStrip.appendChild(b);
+  });
+
+  function fitStage() {
+    const w = viewport.clientWidth || 712;
+    const scale = w / 1280;
+    scaler.style.transform = `scale(${scale})`;
+    viewport.style.height = `${Math.round(720 * scale)}px`;
+  }
+
+  function goTo(index) {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    Array.from(jumpStrip.children).forEach((b, i) => b.classList.toggle('active', i === current));
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    slideTitle.textContent = slides[current].dataset.title || '';
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('nextBtn').addEventListener('click', () => goTo(current + 1));
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      goTo(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      goTo(current - 1);
+    }
+  });
+
+  window.addEventListener('resize', fitStage);
+  fitStage();
+</script>
+</body>
+</html>

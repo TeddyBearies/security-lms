@@ -1,4 +1,7 @@
-"""Structured audit logging for authentication, access checks, and account changes."""
+"""Views and middleware call record() for actions such as grade changes and access denials.
+LmsConfig.ready loads the sign-in and sign-out signal handlers below. Registry reads
+the resulting Audit rows for its audit dashboard.
+"""
 
 import json
 import logging
@@ -10,8 +13,8 @@ from django.contrib.auth.signals import (
 )
 from django.dispatch import receiver
 
-from .models import Audit
-from .security import client_ip
+from ..models import Audit
+from .fingerprint import client_ip
 
 security_logger = logging.getLogger("campusshield.audit")
 

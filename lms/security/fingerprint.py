@@ -1,4 +1,4 @@
-"""Safe client IP lookup and device/subnet fingerprinting to detect session hijacking."""
+"""SessionSecurityMiddleware compares the browser family and network on successive requests."""
 
 import hashlib
 import ipaddress
@@ -7,7 +7,9 @@ from django.conf import settings
 
 
 def client_ip(request):
-    """Read the client IP safely without trusting spoofed X-Forwarded-For headers."""
+    """Audit events and recovery throttling share this address. With proxy headers enabled,
+    the deployment must ensure the first forwarded address comes from a trusted proxy.
+    """
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "").strip()
     if forwarded and getattr(settings, "TRUST_PROXY_HEADERS", False):
         return forwarded.split(",")[0].strip()

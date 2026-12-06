@@ -114,5 +114,5 @@
   <text x="42" y="628" fill="#334155" font-size="11.5">• OWASP ASVS 5.0.0: V1/V2 Input &amp; Workflow · V3 Frontend (CSP/Strict Cookies/CSRF) · V5 Files (10MB PDF/DOCX/ZIP + ClamAV) · V6 Auth (Argon2id/TOTP)</text>
   <text x="42" y="647" fill="#334155" font-size="11.5">• OWASP ASVS 5.0.0: V7 Server Sessions (15m/8h + Drift + Instant Kill) · V8 RBAC (8 Roles + Grade Lock) · V11 Crypto (AES-256-GCM) · V16 Append-Only Audit</text>
   <text x="42" y="666" fill="#334155" font-size="11.5">• Legal Baseline: Egypt PDPL Law 151/2020 &amp; Ministerial Decree 816/2025 + Law 175/2018 (Primary) · GDPR Arts. 5–34 &amp; FERPA (Conditional International Alignment)</text>
-  <text x="42" y="685" fill="#0f766e" font-size="11.5" font-weight="600">• Verified Evidence: 50/50 Automated Tests (PG16 &amp; PG17) · 9/9 Live Web Exploit/Load Checks (63.83 ms median) · 0 High/Med Bandit · 0 CVEs · 2.15s Restore Drill</text>
+  <text x="42" y="685" fill="#0f766e" font-size="11.5" font-weight="600">• Current tests: 35/35 on PostgreSQL 17 · Earlier Ubuntu run: 50/50 on PostgreSQL 16 · Baseline: 9/9 live checks · 2.15s restore drill</text>
 </svg>

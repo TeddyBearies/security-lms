@@ -7,3 +7,4 @@ django-axes==9.1.0
 phonenumberslite==9.0.44
 gunicorn==27.0.1
 cryptography==51.0.1
+qrcode==8.2

@@ -15,7 +15,7 @@ from django.utils.http import urlsafe_base64_encode
 from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from lms.events import record
+from lms.security.audit import record
 from lms.models import Account
 from lms.security import revoke_user_sessions
 

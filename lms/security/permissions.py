@@ -1,9 +1,11 @@
-"""Permission helpers for roles, course access, and grade approval."""
+"""Course and assessment views use these rules to scope records to the signed-in user.
+StaffMFAMiddleware also uses requires_mfa to decide who must verify a second factor.
+"""
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
-from .models import Account, Membership, Offering
+from ..models import Account, Membership, Offering
 
 
 def privileged(user):

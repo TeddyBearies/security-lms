@@ -430,6 +430,93 @@ textarea.form-control,
     border-color: var(--field-border);
 }
 
+.styled-form input[name$="otp_token"] {
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.14em;
+    text-align: center;
+}
+
+.two-factor-panel {
+    max-width: 36rem;
+    margin: 0 auto;
+}
+
+.two-factor-panel form { margin-top: var(--space-4); }
+.two-factor-panel table { width: 100%; border-collapse: collapse; margin: var(--space-4) 0; }
+.two-factor-panel th, .two-factor-panel td { padding: var(--space-2) 0; text-align: left; }
+.two-factor-panel input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="submit"], [type="button"]) {
+    display: block;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-color);
+}
+.two-factor-panel button:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0.5rem 1.125rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-color);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: var(--space-2);
+    margin-top: var(--space-2);
+}
+.two-factor-panel button:not(.btn):hover { background: var(--surface-subtle); }
+
+.activation-card {
+    text-align: center;
+    max-width: 34rem;
+    margin: 0 auto;
+}
+
+.activation-card p { margin-inline: auto; }
+.activation-card .action-bar { justify-content: center; }
+
+.qr-frame {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: var(--space-4) auto;
+    padding: var(--space-4);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: #ffffff;
+    box-shadow: var(--shadow-xs);
+}
+
+.qr-frame svg {
+    display: block;
+    width: 210px;
+    height: 210px;
+}
+
+.activation-url {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--surface-subtle);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--text-xs);
+    word-break: break-all;
+}
+
+.checkbox-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+}
+
 .form-group small { display: block; margin-top: var(--space-1); }
 
 .form-control:disabled,
@@ -744,6 +831,131 @@ textarea.form-control,
 
 .table td { border-top: 1px solid var(--border-color); }
 .table tbody tr:hover, .table tbody tr:focus-within { background: var(--surface-subtle); }
+
+/* Role banners, action card grids, and compact tables for dashboards & registry */
+.page-lead {
+    color: var(--secondary-color);
+    font-size: var(--text-base);
+    margin: 0 0 var(--space-4);
+    max-width: 68ch;
+}
+
+.role-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    margin: var(--space-3) 0 var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid #c2daf6;
+    border-radius: var(--radius);
+    background: var(--tint);
+    color: #123e73;
+    font-size: var(--text-sm);
+}
+
+.action-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+    gap: var(--space-3);
+    margin: var(--space-4) 0 var(--space-6);
+}
+
+.action-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-color);
+    text-decoration: none;
+    box-shadow: var(--shadow-xs);
+    transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+.action-card:hover {
+    background: var(--tint);
+    border-color: #b7d3f3;
+    color: var(--navy);
+    text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+}
+
+.action-card-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    color: var(--navy);
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.action-card:hover .action-card-title { color: var(--primary-color); }
+
+.action-card-desc {
+    color: var(--secondary-color);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+}
+
+.section-block {
+    margin-top: var(--space-6);
+}
+
+.section-block-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.section-block-head h2 { margin-bottom: 0; }
+
+.badge-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.status-badge-success {
+    background: #ecfdf3;
+    color: #165e3a;
+    border: 1px solid #abefc6;
+}
+
+.status-badge-warning {
+    background: #fffaeb;
+    color: #7a4f06;
+    border: 1px solid #fedf89;
+}
+
+.status-badge-neutral {
+    background: var(--surface-subtle);
+    color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+}
+
+.status-badge-danger {
+    background: var(--danger-bg);
+    color: var(--danger-color);
+    border: 1px solid var(--danger-border);
+}
+
+.form-page-wide {
+    max-width: 56rem;
+    margin: 0 auto;
+}
+
+.form-page-wide .form-container {
+    max-width: 100%;
+    margin: 0;
+}
 
 @media (max-width: 40rem) {
     .surface-card { padding: var(--space-4); }

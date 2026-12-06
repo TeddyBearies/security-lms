@@ -30,7 +30,7 @@ This note covers why we picked each session and crypto choice over common altern
 - Mandatory TOTP (`django-two-factor-auth`) works offline on any staff smartphone without waiting on hardware-key procurement, backed by single-use backup codes and operator-run `recovery_link --lost-authenticator`.
 - **Known limitation:** TOTP codes can still be relayed by a real-time phishing proxy. Adding FIDO2/WebAuthn passkeys for IT admins and department managers is the next identity upgrade before broader remote access.
 
-### File Integrity: SHA-256 Verification (`lms/files.py`)
+### File Integrity: SHA-256 Verification (`lms/security/uploads.py`)
 - Coursework files are hashed with SHA-256 on upload and re-hashed on every download to catch disk corruption or silent tampering. (Hashing proves integrity; disk encryption protects confidentiality.)
 
 ## 3. Recovery Targets (RPO / RTO) & Backup Strategy
